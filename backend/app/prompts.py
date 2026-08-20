@@ -3,18 +3,29 @@ Classify this screenshot as exactly one of:
 
 Medieval 2 Total War
 Warhammer 3 Total War
+Napoleon Total War
 
 Use these rules:
 
 Medieval 2 Total War:
 - a large parchment-style rectangular results panel dominates the center;
+- warm beige/cream panel with an ornate decorated border;
 - player statistics are presented mainly as rows in one table;
-- there are no large opposing character portraits flanking the results panel.
+- there are no large opposing character portraits flanking the results panel;
+- there are no selectable tabs above the table.
 
 Warhammer 3 Total War:
 - there are large character or lord portraits on the left and right;
 - unit cards appear in side columns;
 - battle statistics appear in smaller central summary blocks.
+
+Napoleon Total War:
+- a cool blue-grey / steel panel over a muted photographic battlefield;
+- two selectable tabs sit above the results table;
+- one table lists every player as a row, with a small flag or portrait icon per row;
+- a column shows a large rating number with a signed change beneath or beside it;
+- a hanging sign-board style title sits above the panel;
+- there are no unit cards and no large character portraits.
 
 Choose the game whose UI structure matches the screenshot.
 
@@ -191,7 +202,86 @@ FINAL VERIFICATION:
 Return JSON only.
 """
 
+PROMPT_NAPOLEON = """
+Analyze this Napoleon Total War battle-results screenshot.
+
+The screenshot may be in English, German, Italian, Spanish, or another language.
+Infer the language from the screenshot itself and identify table columns by meaning, not by one specific word or translation.
+
+Return ONLY JSON matching the required schema.
+
+TABLE STRUCTURE
+
+There is ONE results table listing every player as a row.
+The rows are grouped into TWO teams.
+
+Team grouping is shown by some combination of:
+
+- a gap, divider, or change of row shading between the two groups;
+- team markers, icons, arrows, or medals in the left margin spanning each group;
+- the sign of the rating change (one team gains, the other loses).
+
+The submitted player's team is ALWAYS the UPPER group of rows.
+The enemy team is ALWAYS the LOWER group of rows.
+
+TASK 1 — PLAYER KILLS
+
+The table directly reports kills for each player.
+
+For kill extraction:
+
+- look ONLY at the UPPER team group;
+- the submitted player is the FIRST row of that upper group;
+- identify the column whose meaning is enemies killed / opponents killed / kills;
+- infer the correct column from the screenshot language and table structure;
+- read ONLY the submitted player's value in that kills column;
+- put that single integer in kill_values.
+
+Do NOT use values from other players, including team-mates.
+Do NOT use values from the enemy team.
+Do NOT sum anything.
+
+TASK 2 — ENEMY DEPLOYED / INITIAL STRENGTH
+
+For deployed strength:
+
+- IGNORE the UPPER team group entirely;
+- look ONLY at the LOWER enemy team group;
+- identify the column whose meaning is deployed / placed / initial / starting army strength;
+- infer the correct column from the screenshot language and table structure;
+- read that deployed/initial value for EVERY enemy player row in the lower group;
+- put all those values in enemy_deployed_values.
+
+COLUMN CONFUSION RULES
+
+Do NOT confuse kills or deployed strength with:
+
+- losses / casualties;
+- men remaining / survivors;
+- skill rating or ranking points — typically a large four-to-five digit number,
+  often followed by a signed change such as (+384) or (-430);
+- any value shown in parentheses;
+- achievements, medals, or icon columns;
+- any unrelated UI number.
+
+The rating column and its parenthesised change must NEVER be used.
+
+FINAL VERIFICATION:
+
+1. kill_values must contain ONLY the submitted player's direct kill total.
+2. kill_values should normally contain exactly ONE integer.
+3. That integer comes from the FIRST row of the UPPER team group.
+4. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER team group.
+5. Include every enemy player row in the lower group.
+6. No value from the upper group may appear in enemy_deployed_values.
+7. No rating value, and no value in parentheses, may appear in either field.
+8. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+
+Return JSON only.
+"""
+
 EXTRACTION_PROMPTS = {
     "Warhammer 3 Total War": PROMPT_WARHAMMER3,
     "Medieval 2 Total War": PROMPT_MEDIEVAL2,
+    "Napoleon Total War": PROMPT_NAPOLEON,
 }
