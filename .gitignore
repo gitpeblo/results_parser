@@ -1,6 +1,10 @@
 # Secrets
 .env
 
+# Local-only content (masters and experiments, not part of the app)
+/assets/
+/notebooks/
+
 # Python
 __pycache__/
 *.py[cod]
