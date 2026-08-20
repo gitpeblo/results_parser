@@ -4,42 +4,262 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Battle Results Parser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-  h1 { font-size: 1.4rem; }
-  #drop { border: 2px dashed #999; border-radius: 8px; padding: 2.5rem 1rem; text-align: center; cursor: pointer; color: #555; }
-  #drop.over { border-color: #3366cc; background: #eef3fc; }
-  #status { margin: 1rem 0; }
-  pre { background: #f5f5f5; padding: 1rem; border-radius: 6px; overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; font-size: 0.9rem; }
-  th, td { border: 1px solid #ddd; padding: 0.4rem 0.6rem; text-align: left; }
-  th { background: #f0f0f0; }
+  :root {
+    --ink: #12100d;
+    --panel: #1c1813;
+    --panel-2: #221d16;
+    --line: #3a3226;
+    --parchment: #e8ddc4;
+    --faded: #8f8672;
+    --brass: #c9962e;
+    --brass-dim: #8a6a24;
+    --blood: #b0392f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ink);
+    background-image: radial-gradient(ellipse 120% 60% at 50% -10%, #241e14 0%, var(--ink) 60%);
+    color: var(--parchment);
+    font-family: "Alegreya Sans", system-ui, sans-serif;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 3rem 1rem 4rem;
+  }
+
+  .page { max-width: 780px; margin: 0 auto; }
+
+  /* ── Header ─────────────────────────────── */
+  header { text-align: center; margin-bottom: 2.5rem; }
+
+  h1 {
+    font-family: Cinzel, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    letter-spacing: 0.12em;
+    color: var(--parchment);
+  }
+  h1 .blade { color: var(--brass); }
+
+  .rule {
+    width: 220px; height: 1px; margin: 0.9rem auto;
+    background: linear-gradient(90deg, transparent, var(--brass), transparent);
+  }
+
+  .subtitle {
+    color: var(--faded);
+    font-style: italic;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Corner-bracket plate (signature frame) ── */
+  .plate { position: relative; padding: 2px; }
+  .plate::before, .plate::after,
+  .plate > .corners::before, .plate > .corners::after {
+    content: ""; position: absolute; width: 18px; height: 18px;
+    border-color: var(--brass); border-style: solid;
+  }
+  .plate::before        { top: 0; left: 0;     border-width: 2px 0 0 2px; }
+  .plate::after         { top: 0; right: 0;    border-width: 2px 2px 0 0; }
+  .plate > .corners::before { bottom: 0; left: 0;  border-width: 0 0 2px 2px; }
+  .plate > .corners::after  { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+  /* ── Drop zone ──────────────────────────── */
+  #drop {
+    border: 1px dashed var(--brass-dim);
+    background: var(--panel);
+    padding: 3rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
+  }
+  #drop:hover, #drop:focus-visible, #drop.over {
+    border-color: var(--brass);
+    background: var(--panel-2);
+    box-shadow: inset 0 0 40px rgba(201, 150, 46, 0.07);
+    outline: none;
+  }
+  #drop .glyph {
+    font-size: 2.2rem; display: block; margin-bottom: 0.8rem;
+    color: var(--brass);
+  }
+  #drop .cta { font-weight: 700; letter-spacing: 0.02em; }
+  #drop .hint { color: var(--faded); font-size: 0.95rem; margin-top: 0.3rem; }
+
+  #drop.busy { cursor: wait; }
+  #drop.busy .glyph { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+
+  /* ── Status line ────────────────────────── */
+  #status { margin: 1.2rem 0; min-height: 1.5rem; text-align: center; }
+  #status.error { color: var(--blood); }
+  #status.working { color: var(--faded); font-style: italic; }
+
+  /* ── Result card ────────────────────────── */
+  #result-card[hidden] { display: none; }
+  #result-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 1.6rem;
+    margin: 1.5rem 0 2.5rem;
+    display: flex;
+    gap: 1.4rem;
+    align-items: flex-start;
+    animation: rise 0.45s ease-out;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+  #thumb {
+    width: 132px; flex: 0 0 auto;
+    border: 1px solid var(--brass-dim);
+    padding: 3px; background: var(--ink);
+    cursor: zoom-in; display: block;
+  }
+  #thumb img { width: 100%; display: block; }
+  #thumb:hover, #thumb:focus-visible { border-color: var(--brass); outline: none; }
+
+  .result-body { flex: 1; min-width: 0; }
+
+  .game-badge {
+    display: inline-block;
+    font-family: Cinzel, serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--brass);
+    border: 1px solid var(--brass-dim);
+    padding: 0.3rem 0.7rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .stats { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .stat {
+    flex: 1; min-width: 140px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    padding: 0.9rem 1.1rem;
+  }
+  .stat .num {
+    font-family: Cinzel, serif;
+    font-weight: 700;
+    font-size: 2rem;
+    color: var(--brass);
+    line-height: 1.15;
+  }
+  .stat .label {
+    color: var(--faded);
+    font-size: 0.82rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-top: 0.2rem;
+  }
+
+  details { margin-top: 1.1rem; }
+  summary {
+    color: var(--faded); cursor: pointer; font-size: 0.95rem;
+    letter-spacing: 0.03em;
+  }
+  summary:hover { color: var(--parchment); }
+  pre {
+    background: var(--ink);
+    border: 1px solid var(--line);
+    color: var(--parchment);
+    padding: 1rem;
+    margin-top: 0.6rem;
+    overflow-x: auto;
+    font-size: 0.85rem;
+  }
+
+  /* ── Lightbox ───────────────────────────── */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(10, 8, 6, 0.92);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 2rem; cursor: zoom-out;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img {
+    max-width: 100%; max-height: 100%;
+    border: 1px solid var(--brass-dim);
+  }
+
+  @media (max-width: 560px) {
+    #result-card { flex-direction: column; }
+    #thumb { width: 100%; max-width: 220px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<h1>Battle Results Parser</h1>
+<div class="page">
 
-<div id="drop">Drop a screenshot here or click to choose a file</div>
-<input type="file" id="file" accept="image/*" hidden>
+  <header>
+    <h1><span class="blade">⚔</span> BATTLE RESULTS PARSER</h1>
+    <div class="rule"></div>
+    <p class="subtitle">Submit your battle screenshot for the chronicle</p>
+  </header>
 
-<div id="status"></div>
-<pre id="result" hidden></pre>
+  <div class="plate"><span class="corners"></span>
+    <div id="drop" role="button" tabindex="0" aria-label="Upload a battle screenshot">
+      <span class="glyph" aria-hidden="true"><svg width="42" height="46" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M12 1.5 L21 4.8 V13 C21 18.8 17.2 22.8 12 24.7 C6.8 22.8 3 18.8 3 13 V4.8 Z"/><path d="M12 6 V20.5 M6.5 12.5 H17.5" stroke-width="1"/></svg></span>
+      <div class="cta">Drop your battle screenshot here</div>
+      <div class="hint">or click to choose a file — Medieval 2 &amp; Warhammer 3 supported</div>
+    </div>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
 
-<h2>History</h2>
-<table id="history">
-  <thead>
-    <tr><th>When</th><th>Player</th><th>File</th><th>Game</th><th>Killed</th><th>Deployed</th></tr>
-  </thead>
-  <tbody></tbody>
-</table>
+  <div id="status" role="status"></div>
+
+  <div id="result-card" hidden>
+    <a id="thumb" href="#" aria-label="Expand the submitted screenshot"><img alt="Submitted battle screenshot"></a>
+    <div class="result-body">
+      <span class="game-badge" id="game-badge"></span>
+      <div class="stats">
+        <div class="stat">
+          <div class="num" id="stat-killed"></div>
+          <div class="label">Enemies slain</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stat-deployed"></div>
+          <div class="label">Enemies deployed</div>
+        </div>
+      </div>
+      <details>
+        <summary>Full parsed record</summary>
+        <pre id="raw-json"></pre>
+      </details>
+    </div>
+  </div>
+
+</div>
+
+<div id="lightbox" aria-hidden="true"><img alt="Submitted battle screenshot, full size"></div>
 
 <script>
 const drop = document.getElementById('drop');
 const fileInput = document.getElementById('file');
 const status = document.getElementById('status');
-const result = document.getElementById('result');
+const card = document.getElementById('result-card');
+const thumb = document.getElementById('thumb');
+const thumbImg = thumb.querySelector('img');
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = lightbox.querySelector('img');
 
 drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+});
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', e => {
@@ -51,41 +271,56 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files.length) upload(fileInput.files[0]);
 });
 
+thumb.addEventListener('click', e => { e.preventDefault(); openLightbox(); });
+lightbox.addEventListener('click', closeLightbox);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLightbox();
+});
+
+function openLightbox() {
+  lightbox.classList.add('open');
+  lightbox.setAttribute('aria-hidden', 'false');
+}
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  lightbox.setAttribute('aria-hidden', 'true');
+}
+
+let currentObjectUrl = null;
+
 async function upload(file) {
-  status.textContent = 'Analyzing ' + file.name + ' …';
-  result.hidden = true;
+  status.className = 'working';
+  status.textContent = 'The scribes are counting the fallen… (this takes up to half a minute)';
+  card.hidden = true;
+  drop.classList.add('busy');
+
+  if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+  currentObjectUrl = URL.createObjectURL(file);
+  thumbImg.src = currentObjectUrl;
+  lightboxImg.src = currentObjectUrl;
+
   const form = new FormData();
   form.append('file', file);
   try {
     const res = await fetch('/analyze', { method: 'POST', body: form });
     const body = await res.json();
     if (!res.ok) throw new Error(body.detail || res.statusText);
-    status.textContent = body.game + ' — total killed: ' + body.total_killed + ', total deployed: ' + body.total_deployed;
-    result.textContent = JSON.stringify(body, null, 2);
-    result.hidden = false;
-    loadHistory();
+
+    status.className = '';
+    status.textContent = '';
+    document.getElementById('game-badge').textContent = body.game;
+    document.getElementById('stat-killed').textContent = body.total_killed.toLocaleString();
+    document.getElementById('stat-deployed').textContent = body.total_deployed.toLocaleString();
+    document.getElementById('raw-json').textContent = JSON.stringify(body, null, 2);
+    card.hidden = false;
   } catch (err) {
-    status.textContent = 'Error: ' + err.message;
+    status.className = 'error';
+    status.textContent = 'The scribes could not read this battle: ' + err.message;
+  } finally {
+    drop.classList.remove('busy');
   }
 }
 
-async function loadHistory() {
-  const res = await fetch('/results');
-  const rows = await res.json();
-  const tbody = document.querySelector('#history tbody');
-  tbody.innerHTML = '';
-  for (const r of rows) {
-    const tr = document.createElement('tr');
-    for (const v of [new Date(r.created_at).toLocaleString(), r.player, r.filename, r.game, r.total_killed, r.total_deployed]) {
-      const td = document.createElement('td');
-      td.textContent = v;
-      tr.appendChild(td);
-    }
-    tbody.appendChild(tr);
-  }
-}
-
-loadHistory();
 </script>
 </body>
 </html>
