@@ -184,34 +184,127 @@
     margin-top: 0.2rem;
   }
 
+  .inspect-btn {
+    margin-top: 1.2rem;
+    background: none;
+    border: 1px solid var(--brass-dim);
+    color: var(--brass);
+    font-family: Cinzel, serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 0.5rem 0.9rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .inspect-btn:hover, .inspect-btn:focus-visible {
+    background: var(--panel-2); border-color: var(--brass); outline: none;
+  }
+
+  /* ── Inspector modal ────────────────────── */
+  #modal[hidden] { display: none; }
+  #modal {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(8, 7, 5, 0.94);
+    display: flex; align-items: center; justify-content: center;
+    padding: clamp(0.5rem, 3vw, 2rem);
+  }
+
+  .modal-inner {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    width: 100%; max-width: 1400px;
+    max-height: 100%;
+    display: flex;
+    position: relative;
+    animation: rise 0.3s ease-out;
+  }
+
+  .modal-close {
+    position: absolute; top: 0.2rem; right: 0.5rem; z-index: 2;
+    background: none; border: none; color: var(--faded);
+    font-size: 1.8rem; line-height: 1; padding: 0.1rem 0.4rem;
+    cursor: pointer; font-family: inherit;
+  }
+  .modal-close:hover, .modal-close:focus-visible { color: var(--brass); outline: none; }
+
+  .modal-image {
+    flex: 1 1 60%; min-width: 0;
+    background: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    overflow: auto; padding: 0.4rem;
+  }
+  .modal-image img {
+    max-width: 100%; max-height: calc(100vh - 6rem);
+    display: block; cursor: zoom-in;
+  }
+  .modal-image.zoomed { align-items: flex-start; justify-content: flex-start; }
+  .modal-image.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
+
+  .modal-data {
+    flex: 0 0 40%; max-width: 400px;
+    border-left: 1px solid var(--line);
+    padding: 1.4rem 1.3rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 4rem);
+  }
+
+  /* Value groups — chips you can count against the screenshot */
+  .group { margin-bottom: 1.25rem; }
+  .group-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 0.6rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.3rem; margin-bottom: 0.55rem;
+  }
+  .group-head .name {
+    font-family: Cinzel, serif; font-weight: 700;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--parchment);
+  }
+  .group-head .meta { font-size: 0.8rem; color: var(--faded); white-space: nowrap; }
+  .group-head .meta b { color: var(--brass); font-weight: 700; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .chip {
+    background: var(--panel-2); border: 1px solid var(--line);
+    padding: 0.15rem 0.45rem;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: baseline; gap: 0.22rem;
+  }
+  .chip sup { color: var(--faded); font-size: 0.6rem; }
+
   details { margin-top: 1.1rem; }
   summary {
-    color: var(--faded); cursor: pointer; font-size: 0.95rem;
+    color: var(--faded); cursor: pointer; font-size: 0.85rem;
     letter-spacing: 0.03em;
   }
   summary:hover { color: var(--parchment); }
   pre {
     background: var(--ink);
     border: 1px solid var(--line);
-    color: var(--parchment);
-    padding: 1rem;
-    margin-top: 0.6rem;
-    overflow-x: auto;
-    font-size: 0.85rem;
+    color: var(--faded);
+    padding: 0.8rem;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
   }
+  .tok-key { color: var(--brass); }
+  .tok-str { color: #93a67f; }
+  .tok-num { color: var(--parchment); }
 
-  /* ── Lightbox ───────────────────────────── */
-  #lightbox {
-    position: fixed; inset: 0; z-index: 10;
-    background: rgba(10, 8, 6, 0.92);
-    display: none;
-    align-items: center; justify-content: center;
-    padding: 2rem; cursor: zoom-out;
-  }
-  #lightbox.open { display: flex; }
-  #lightbox img {
-    max-width: 100%; max-height: 100%;
-    border: 1px solid var(--brass-dim);
+  @media (max-width: 860px) {
+    .modal-inner { flex-direction: column; max-height: 100%; overflow-y: auto; }
+    .modal-image { flex: 0 0 auto; }
+    .modal-image img { max-height: 42vh; }
+    .modal-data {
+      flex: 1 1 auto; max-width: none;
+      border-left: none; border-top: 1px solid var(--line);
+      max-height: none; overflow-y: visible;
+    }
   }
 
   @media (max-width: 560px) {
@@ -262,16 +355,41 @@
           <div class="label">Enemies deployed</div>
         </div>
       </div>
-      <details>
-        <summary>Full parsed record</summary>
-        <pre id="raw-json"></pre>
-      </details>
+      <button type="button" class="inspect-btn" id="inspect">Full parsed record</button>
     </div>
   </div>
 
 </div>
 
-<div id="lightbox" aria-hidden="true"><img alt="Submitted battle screenshot, full size"></div>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-label="Parsed record next to the screenshot">
+  <div class="modal-inner">
+    <button type="button" class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+    <div class="modal-image" id="modal-image">
+      <img alt="Submitted battle screenshot, full size">
+    </div>
+    <div class="modal-data">
+      <span class="game-badge" id="modal-game"></span>
+      <div class="group">
+        <div class="group-head">
+          <span class="name">Kills</span>
+          <span class="meta" id="meta-kills"></span>
+        </div>
+        <div class="chips" id="chips-kills"></div>
+      </div>
+      <div class="group">
+        <div class="group-head">
+          <span class="name">Enemy deployed</span>
+          <span class="meta" id="meta-deployed"></span>
+        </div>
+        <div class="chips" id="chips-deployed"></div>
+      </div>
+      <details>
+        <summary>Raw JSON</summary>
+        <pre id="raw-json"></pre>
+      </details>
+    </div>
+  </div>
+</div>
 
 <script>
 const drop = document.getElementById('drop');
@@ -280,8 +398,9 @@ const status = document.getElementById('status');
 const card = document.getElementById('result-card');
 const thumb = document.getElementById('thumb');
 const thumbImg = thumb.querySelector('img');
-const lightbox = document.getElementById('lightbox');
-const lightboxImg = lightbox.querySelector('img');
+const modal = document.getElementById('modal');
+const modalImageBox = document.getElementById('modal-image');
+const modalImg = modalImageBox.querySelector('img');
 
 drop.addEventListener('click', () => fileInput.click());
 drop.addEventListener('keydown', e => {
@@ -298,19 +417,66 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files.length) upload(fileInput.files[0]);
 });
 
-thumb.addEventListener('click', e => { e.preventDefault(); openLightbox(); });
-lightbox.addEventListener('click', closeLightbox);
+thumb.addEventListener('click', e => { e.preventDefault(); openModal(); });
+document.getElementById('inspect').addEventListener('click', openModal);
+document.getElementById('modal-close').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+modalImageBox.addEventListener('click', e => {
+  if (e.target === modalImg) modalImageBox.classList.toggle('zoomed');
+});
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'Escape') closeModal();
 });
 
-function openLightbox() {
-  lightbox.classList.add('open');
-  lightbox.setAttribute('aria-hidden', 'false');
+function openModal() {
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  document.getElementById('modal-close').focus();
 }
-function closeLightbox() {
-  lightbox.classList.remove('open');
-  lightbox.setAttribute('aria-hidden', 'true');
+function closeModal() {
+  modal.hidden = true;
+  modalImageBox.classList.remove('zoomed');
+  document.body.style.overflow = '';
+}
+
+// Chips let you tick each extracted value off against the screenshot.
+function renderChips(target, values) {
+  target.innerHTML = '';
+  values.forEach((v, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.textContent = v.toLocaleString();
+    const idx = document.createElement('sup');
+    idx.textContent = i + 1;
+    chip.appendChild(idx);
+    target.appendChild(chip);
+  });
+  if (!values.length) {
+    target.innerHTML = '<span class="chip">none found</span>';
+  }
+}
+
+function colorizeJson(obj) {
+  const escaped = JSON.stringify(obj, null, 2)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return escaped.replace(
+    /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?)/g,
+    (match, str, colon, num) => {
+      if (str) return `<span class="${colon ? 'tok-key' : 'tok-str'}">${str}</span>${colon || ''}`;
+      return `<span class="tok-num">${num}</span>`;
+    }
+  );
+}
+
+function fillModal(body) {
+  document.getElementById('modal-game').textContent = body.game;
+  document.getElementById('meta-kills').innerHTML =
+    `${body.kill_values.length} value${body.kill_values.length === 1 ? '' : 's'} · total <b>${body.total_killed.toLocaleString()}</b>`;
+  document.getElementById('meta-deployed').innerHTML =
+    `${body.enemy_deployed_values.length} value${body.enemy_deployed_values.length === 1 ? '' : 's'} · total <b>${body.total_deployed.toLocaleString()}</b>`;
+  renderChips(document.getElementById('chips-kills'), body.kill_values);
+  renderChips(document.getElementById('chips-deployed'), body.enemy_deployed_values);
+  document.getElementById('raw-json').innerHTML = colorizeJson(body);
 }
 
 let currentObjectUrl = null;
@@ -324,7 +490,7 @@ async function upload(file) {
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl = URL.createObjectURL(file);
   thumbImg.src = currentObjectUrl;
-  lightboxImg.src = currentObjectUrl;
+  modalImg.src = currentObjectUrl;
 
   const form = new FormData();
   form.append('file', file);
@@ -338,7 +504,7 @@ async function upload(file) {
     document.getElementById('game-badge').textContent = body.game;
     document.getElementById('stat-killed').textContent = body.total_killed.toLocaleString();
     document.getElementById('stat-deployed').textContent = body.total_deployed.toLocaleString();
-    document.getElementById('raw-json').textContent = JSON.stringify(body, null, 2);
+    fillModal(body);
     card.hidden = false;
   } catch (err) {
     status.className = 'error';
