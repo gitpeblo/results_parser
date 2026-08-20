@@ -206,14 +206,3 @@ Push to the connected branch (or run `vercel deploy`). The `analysis_results` ta
 ```bash
 curl https://<your-project>.vercel.app/results
 ```
-
-### Railway (alternative)
-
-Railway runs the app as a normal long-lived process and reads Poetry files directly — no `requirements.txt` or `vercel.json` needed:
-
-1. Create a project from the repo and set the service **Root Directory** to `backend/`.
-2. Add a managed **Postgres** from the Railway catalog.
-3. Set `MISTRAL_API_KEY` and `DATABASE_URL` (Railway's Postgres URL, with the scheme changed to `postgresql+psycopg://`) on the service.
-4. Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-
-Note Railway has no permanent free tier (one-time trial credit, then ~$5/month), while Vercel + Neon can run free.

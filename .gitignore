@@ -1,9 +1,10 @@
 # Secrets
 .env
 
-# Local-only content (masters and experiments, not part of the app)
+# Local-only content (masters, experiments, personal notes)
 /assets/
 /notebooks/
+/TODO.md
 
 # Python
 __pycache__/
