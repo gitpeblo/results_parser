@@ -150,14 +150,25 @@ git push -u origin main
 
 **2. Export `requirements.txt`**
 
-Vercel's Python builder installs from `requirements.txt`, not from Poetry files. From `backend/`:
+Poetry is used for local development (`pyproject.toml` declares the dependencies, `poetry.lock` pins the exact versions that were tested). Vercel's Python builder, however, does not read Poetry files — the only dependency format it installs natively is a plain `requirements.txt`. The bridge is Poetry's export command, which converts the lockfile into that format:
 
 ```bash
-poetry self add poetry-plugin-export   # one-time setup, Poetry 2.x
+# one-time setup: the export command is a plugin in Poetry 2.x
+# (if Poetry was installed with pipx, inject is more reliable than `poetry self add`,
+# which can corrupt Poetry's own environment while self-updating)
+pipx inject poetry poetry-plugin-export
+
+# from backend/: generate requirements.txt from poetry.lock
 poetry export -f requirements.txt --output requirements.txt --without-hashes
 ```
 
-Commit the file. Re-export whenever dependencies change.
+What the flags mean:
+
+- `-f requirements.txt` — output format;
+- `--output requirements.txt` — write to a file instead of stdout;
+- `--without-hashes` — omit per-package hashes, which otherwise make the install fail when pip resolves a platform-specific wheel that differs from the locked one.
+
+Because the export reads `poetry.lock`, the deployed versions are exactly the ones you tested locally. Commit `requirements.txt` and re-run the export **every time you add, remove, or update a dependency** — an out-of-date file means Vercel deploys different package versions than you develop against. Day-to-day local work keeps using Poetry (`poetry install`, `poetry add ...`); the export is only for deployment.
 
 **3. Add `backend/vercel.json`**
 
