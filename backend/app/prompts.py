@@ -1,0 +1,197 @@
+CLASSIFICATION_PROMPT = """
+Classify this screenshot as exactly one of:
+
+Medieval 2 Total War
+Warhammer 3 Total War
+
+Use these rules:
+
+Medieval 2 Total War:
+- a large parchment-style rectangular results panel dominates the center;
+- player statistics are presented mainly as rows in one table;
+- there are no large opposing character portraits flanking the results panel.
+
+Warhammer 3 Total War:
+- there are large character or lord portraits on the left and right;
+- unit cards appear in side columns;
+- battle statistics appear in smaller central summary blocks.
+
+Choose the game whose UI structure matches the screenshot.
+
+Return only the exact game name.
+"""
+
+PROMPT_WARHAMMER3 = """
+Analyze this Warhammer 3 Total War battle-results screenshot.
+
+The screenshot may be in English, German, Italian, Spanish, or another language.
+Infer the language from the screenshot itself and identify fields by meaning, not by one specific word or translation.
+
+Return ONLY JSON matching the required schema.
+
+TASK 1 — PLAYER KILLS
+
+The submitted player's unit cards are ALWAYS on the LEFT side of the screenshot.
+
+For kill extraction:
+
+- inspect ONLY unit cards on the LEFT side;
+- IGNORE ALL unit cards on the RIGHT side;
+- do not use right-side card values for any reason;
+- identify every visible player unit card on the LEFT;
+- inspect EVERY visible row of LEFT-side cards, including the first/top row;
+- scan each row from left to right;
+- extract exactly ONE kill value from each LEFT-side unit card;
+- preserve 0 and 1 values;
+- put all extracted values in kill_values.
+
+CRITICAL NUMERIC RULE:
+The kill field on a LEFT-side unit card is ALWAYS A NUMBER.
+
+Therefore:
+
+- if it looks like I, l, |, or another vertical glyph, interpret it as a digit according to context, most likely 1 or 7;
+- do not discard it as text;
+- do not omit that card;
+- every identified LEFT-side unit card must contribute exactly one integer to kill_values.
+
+ABSOLUTE EXCLUSION RULE:
+Any unit card located on the RIGHT side of the screenshot belongs to the enemy and MUST NOT be included in kill_values.
+
+Do NOT confuse kill values with:
+
+- unit size;
+- models remaining;
+- losses;
+- damage;
+- gold value;
+- experience;
+- tooltip statistics;
+- any unrelated UI number.
+
+TASK 2 — ENEMY DEPLOYED / INITIAL STRENGTH
+
+The enemy army is ALWAYS represented by the LOWER of the two
+army-summary tables/blocks in the CENTER of the screenshot.
+
+There are two vertically stacked army-summary blocks:
+
+- TOP block = player's/friendly team
+- BOTTOM block = enemy team
+
+For deployed strength:
+
+- IGNORE THE TOP BLOCK ENTIRELY;
+- look ONLY at the BOTTOM center summary block;
+- identify the column whose meaning is deployed / initial / starting army strength;
+- infer the correct column from the screenshot language and table structure;
+- examples of equivalent meanings include "deployed", "initial", "starting", "fielded", or their translations;
+- extract every value from that deployed/initial-strength column;
+- put those values in enemy_deployed_values.
+
+Do NOT use:
+
+- values from the top summary block;
+- losses;
+- survivors / remaining troops;
+- unit-card values;
+- tooltip values;
+- any statistic other than deployed/initial army strength.
+
+FINAL VERIFICATION:
+
+1. kill_values must come EXCLUSIVELY from LEFT-side unit cards.
+2. No RIGHT-side unit-card value may appear in kill_values.
+3. Every relevant LEFT-side unit card must contribute exactly one integer.
+4. A card displaying 0 must produce 0.
+5. A card displaying 1, or a vertical glyph in the numeric kill field, must not be omitted.
+6. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER center summary block.
+7. No deployed values from the TOP summary block may be included.
+8. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+
+Return JSON only.
+"""
+
+PROMPT_MEDIEVAL2 = """
+Analyze this Medieval 2 Total War battle-results screenshot.
+
+The screenshot may be in English, German, Italian, Spanish, or another language.
+Infer the language from the screenshot itself and identify table columns by meaning, not by one specific word or translation.
+
+Return ONLY JSON matching the required schema.
+
+TASK 1 — PLAYER KILLS
+
+The battle-results table directly reports kills for each player.
+
+The submitted player is ALWAYS in the TOP team block.
+
+For kill extraction:
+
+- look ONLY at the TOP team block;
+- identify the submitted player's row;
+- identify the column whose meaning is enemies killed / opponents killed / kills;
+- infer the correct column from the screenshot language and table structure;
+- read ONLY the submitted player's value in that kills column;
+- put that single integer in kill_values.
+
+Do NOT sum unit cards.
+Do NOT use values from other players.
+Do NOT use values from the enemy team.
+
+Do NOT confuse kills with:
+
+- men deployed / placed / initial army strength;
+- men lost / casualties;
+- men remaining / survivors;
+- prisoners / captured enemies;
+- any value in parentheses if it represents a different statistic;
+- any unrelated UI number.
+
+TASK 2 — ENEMY DEPLOYED / INITIAL STRENGTH
+
+The enemy army is ALWAYS represented by the LOWER team block in the battle-results table.
+
+For deployed strength:
+
+- IGNORE THE TOP team block;
+- look ONLY at the LOWER enemy team block;
+- identify the column whose meaning is deployed / placed / initial / starting army strength;
+- infer the correct column from the screenshot language and table structure;
+- read that deployed/initial value for EVERY enemy player in the LOWER team block;
+- put all those values in enemy_deployed_values.
+
+Do NOT use:
+
+- losses / casualties;
+- remaining / survivors;
+- kills;
+- prisoners / captures;
+- values from the TOP team block;
+- unit-card values;
+- any unrelated UI number.
+
+LANGUAGE RULE:
+
+- Do NOT depend on fixed labels such as "Gegner Getötet" or "Man. Platziert".
+- Determine the screenshot language automatically.
+- Use the semantic role and position of each column.
+- English, German, Italian, Spanish, and other languages are all valid.
+
+FINAL VERIFICATION:
+
+1. kill_values must contain ONLY the submitted player's direct kill total from the TOP team block.
+2. kill_values should normally contain exactly ONE integer.
+3. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER enemy team block.
+4. Include every enemy player in the LOWER block.
+5. Do not include any values from the TOP block in enemy_deployed_values.
+6. Do not confuse prisoners/captured values with kills.
+7. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+
+Return JSON only.
+"""
+
+EXTRACTION_PROMPTS = {
+    "Warhammer 3 Total War": PROMPT_WARHAMMER3,
+    "Medieval 2 Total War": PROMPT_MEDIEVAL2,
+}

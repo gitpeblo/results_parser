@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle Results Parser</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.4rem; }
+  #drop { border: 2px dashed #999; border-radius: 8px; padding: 2.5rem 1rem; text-align: center; cursor: pointer; color: #555; }
+  #drop.over { border-color: #3366cc; background: #eef3fc; }
+  #status { margin: 1rem 0; }
+  pre { background: #f5f5f5; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; font-size: 0.9rem; }
+  th, td { border: 1px solid #ddd; padding: 0.4rem 0.6rem; text-align: left; }
+  th { background: #f0f0f0; }
+</style>
+</head>
+<body>
+<h1>Battle Results Parser</h1>
+
+<div id="drop">Drop a screenshot here or click to choose a file</div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<div id="status"></div>
+<pre id="result" hidden></pre>
+
+<h2>History</h2>
+<table id="history">
+  <thead>
+    <tr><th>When</th><th>Player</th><th>File</th><th>Game</th><th>Killed</th><th>Deployed</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('file');
+const status = document.getElementById('status');
+const result = document.getElementById('result');
+
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  if (e.dataTransfer.files.length) upload(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) upload(fileInput.files[0]);
+});
+
+async function upload(file) {
+  status.textContent = 'Analyzing ' + file.name + ' …';
+  result.hidden = true;
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const res = await fetch('/analyze', { method: 'POST', body: form });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || res.statusText);
+    status.textContent = body.game + ' — total killed: ' + body.total_killed + ', total deployed: ' + body.total_deployed;
+    result.textContent = JSON.stringify(body, null, 2);
+    result.hidden = false;
+    loadHistory();
+  } catch (err) {
+    status.textContent = 'Error: ' + err.message;
+  }
+}
+
+async function loadHistory() {
+  const res = await fetch('/results');
+  const rows = await res.json();
+  const tbody = document.querySelector('#history tbody');
+  tbody.innerHTML = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    for (const v of [new Date(r.created_at).toLocaleString(), r.player, r.filename, r.game, r.total_killed, r.total_deployed]) {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+}
+
+loadHistory();
+</script>
+</body>
+</html>

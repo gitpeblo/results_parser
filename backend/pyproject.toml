@@ -1,0 +1,22 @@
+[project]
+name = "results-parser-backend"
+version = "0.1.0"
+description = "Battle Results Parser — reads game battle-result screenshots, performs OCR, and parses the data"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "fastapi (>=0.115)",
+    "uvicorn[standard] (>=0.34)",
+    "mistralai (>=2)",
+    "python-dotenv (>=1.0)",
+    "pillow (>=11.0)",
+    "python-multipart (>=0.0.20)",
+    "sqlalchemy (>=2.0)",
+    "psycopg[binary] (>=3.2)",
+]
+
+[tool.poetry]
+package-mode = false
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"
