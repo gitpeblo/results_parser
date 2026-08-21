@@ -62,6 +62,25 @@
     </div>
     <div class="modal-data">
       <span class="game-badge" id="modal-game"></span>
+
+      <div class="group" id="stats-panel" hidden>
+        <div class="group-head">
+          <span class="name">Battle table</span>
+          <span class="meta" id="meta-outcome"></span>
+        </div>
+        <div class="submitter">
+          <label for="submitter-select">Submitted player</label>
+          <div class="submitter-row">
+            <select id="submitter-select"></select>
+            <button type="button" id="submitter-apply" disabled>Apply</button>
+          </div>
+          <span class="submitter-status" id="submitter-status" role="status"></span>
+        </div>
+        <div class="table-wrap">
+          <table id="stats-table"></table>
+        </div>
+      </div>
+
       <div class="group">
         <div class="group-head">
           <span class="name">Kills</span>
@@ -76,9 +95,13 @@
         </div>
         <div class="chips" id="chips-deployed"></div>
       </div>
+      <details id="stats-json-block" hidden>
+        <summary>Stats JSON</summary>
+        <pre id="stats-json"></pre>
+      </details>
       <details>
-        <summary>Raw JSON</summary>
-        <pre id="raw-json"></pre>
+        <summary>Report JSON</summary>
+        <pre id="report-json"></pre>
       </details>
     </div>
   </div>

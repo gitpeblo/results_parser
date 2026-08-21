@@ -1,7 +1,7 @@
 # Medieval 2 full-table stats, with a derived report
 
 Date: 2026-08-21
-Status: approved design, not yet implemented
+Status: implemented 2026-08-21 (see Implementation notes)
 Scope: Medieval 2 Total War only. Warhammer 3 and Napoleon keep their current behaviour.
 
 ## Why
@@ -305,6 +305,27 @@ Manual verification, since the model call is not mocked:
 
 Steps 1-5 are verifiable without frontend work; step 6 is where the Warhammer regression
 risk sits.
+
+## Implementation notes
+
+Two things the design did not anticipate, both found while verifying against real
+screenshots:
+
+**Small screenshots merged the team blocks.** A 1256x515 screenshot-of-the-app read all
+eight players as `team 1`, so `enemy_deployed_values` came back empty, while the same
+battle as a 1219x686 game screenshot (`M2TW_1.webp`) split 4/4 correctly. Sharpening the
+prompt's description of a separator did not fix it; doubling the image did. `ocr.py` now
+enlarges any upload whose short side is under 600px by a whole-number factor
+(`upscale_small`), which leaves every real screenshot untouched — the smallest asset in
+the repo is 686px — and is input preparation, not output correction. The prompt also
+gained a `WHAT TO READ` section, because that upload was a screenshot of the parser's own
+UI with the game panel inside it.
+
+**A merged transcription has no correction path.** The dropdown re-derives the report from
+a different *row*, but if the model puts every row in one team, no choice of submitter
+produces a non-empty enemy set. The upscaling removes the only case seen so far, but the
+gap is real: correcting team assignment would need the table cells themselves to be
+editable, which is not in this design.
 
 ## Open items
 

@@ -6,10 +6,20 @@ from io import BytesIO
 from mistralai.client import Mistral
 from PIL import Image
 
-from .prompts import CLASSIFICATION_PROMPT, EXTRACTION_PROMPTS
+from . import derive
+from .prompts import CLASSIFICATION_PROMPT, EXTRACTION_PROMPTS, STATS_GAMES
 
 CLASSIFICATION_MODEL = "mistral-medium-2508"
 EXTRACTION_MODEL = "mistral-medium-2604"
+
+# Screenshots straight from the game run 686-1080px on the short side. Anything much
+# smaller has been rescaled or re-compressed somewhere along the way, and the panel's
+# thin rules stop resolving: a 1256x515 screenshot-of-the-app read all eight players
+# as one team until it was doubled, then split them 4/4 correctly. So small uploads are
+# enlarged before they are sent. This prepares the input only — it never touches what
+# the model says about it.
+MIN_SHORT_SIDE = 600
+MAX_UPSCALE = 4
 
 
 class InvalidImageError(Exception):
@@ -53,9 +63,23 @@ def image_to_png_b64(data: bytes) -> str:
         img = Image.open(BytesIO(data)).convert("RGB")
     except Exception as exc:
         raise InvalidImageError(f"Could not read image: {exc}") from exc
+    img = upscale_small(img)
     buffer = BytesIO()
     img.save(buffer, format="PNG")
     return base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+
+def upscale_small(img: Image.Image) -> Image.Image:
+    """Enlarge a screenshot whose short side is too small to resolve thin table rules.
+
+    Integer factors only, so pixels stay aligned, and never a reduction: a screenshot
+    that arrives at game resolution is returned untouched.
+    """
+    short_side = min(img.size)
+    if short_side >= MIN_SHORT_SIDE:
+        return img
+    factor = min(-(-MIN_SHORT_SIDE // short_side), MAX_UPSCALE)
+    return img.resize((img.width * factor, img.height * factor), Image.LANCZOS)
 
 
 def classify_game(client: Mistral, image_b64: str) -> str:
@@ -88,17 +112,49 @@ def classify_game(client: Mistral, image_b64: str) -> str:
     return game
 
 
+def stats_from_answer(answer: dict) -> dict:
+    """Shape one transcribed results table, coercing its cells to int or None.
+
+    Only types are touched. A cell the model could not read stays null instead of
+    becoming 0, so an unreadable value keeps looking unread.
+    """
+    rows = answer.get("rows")
+    if not isinstance(rows, list) or not rows:
+        raise ExtractionError(f"Model response holds no table rows: {answer}")
+    transcribed = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ExtractionError(f"Model response holds a malformed row: {row!r}")
+        # Seeded so that team and player lead each row, matching the screenshot's
+        # own order; the loop below fills the team number in.
+        cells = {"team": None, "player": str(row.get("player") or "")}
+        for field in derive.INT_FIELDS:
+            value = row.get(field)
+            cells[field] = None if value is None else int(value)
+        transcribed.append(cells)
+    outcome = answer.get("outcome")
+    return {
+        "outcome": None if outcome is None else str(outcome),
+        "rows": transcribed,
+    }
+
+
 def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
-    """Read the kill and enemy-deployed numbers off a screenshot.
+    """Read one screenshot's numbers off the image.
 
-    Returns "kill_values" and "enemy_deployed_values" as flat int lists, plus
-    "kill_rows": the model's card grid exactly as it came back, empty slots
-    included, so the page can lay the kills out in the screenshot's own rows.
-    It is None for games that report kills as a flat list.
+    For a game in STATS_GAMES the prompt transcribes the whole results table, and
+    the return value is {"stats": ...}: the table as the model read it, one row per
+    player. Everything the report needs is selected out of it later, in derive.py.
 
-    The model's answer is passed through untouched apart from int coercion —
-    when the numbers are wrong the fix belongs in prompts.py, so that a bad
-    read stays visible instead of being quietly patched up here.
+    For the other games the return value is the report numbers themselves —
+    "kill_values" and "enemy_deployed_values" as flat int lists, plus "kill_rows":
+    the model's card grid exactly as it came back, empty slots included, so the page
+    can lay the kills out in the screenshot's own rows. It is None for games that
+    report kills as a flat list.
+
+    Either way the model's answer is passed through untouched apart from int
+    coercion — when the numbers are wrong the fix belongs in prompts.py, so that a
+    bad read stays visible instead of being quietly patched up here.
 
     Raises ExtractionError if the response lacks the fields the prompt asked for.
     """
@@ -122,6 +178,8 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
         max_tokens=2048,
     )
     answer = json.loads(response.choices[0].message.content)
+    if game in STATS_GAMES:
+        return {"stats": stats_from_answer(answer)}
     kill_values = answer.get("kill_values")
     # Passed straight through to the page, which lays the kills back out in the
     # screenshot's own rows. None for games that report kills as a flat list.
@@ -147,15 +205,37 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
 def parse_image(data: bytes) -> dict:
     """Run the full read of one screenshot: classify the game, then extract.
 
-    Two model calls. Returns the extracted values plus the game name and the
-    two totals, shaped for the AnalysisResult columns.
+    Two model calls. Returns everything the AnalysisResult columns need: the game,
+    the report fields, and — for the games whose prompt transcribes the whole table
+    — that transcription plus the row the report was derived from. The submitted
+    player defaults to the first transcribed row; the page can change it later
+    without another model call.
     """
     client = get_client()
     image_b64 = image_to_png_b64(data)
     game = classify_game(client, image_b64)
     extracted = extract_results(client, image_b64, game)
+
+    stats = extracted.get("stats")
+    if stats is not None:
+        submitter_index = 0
+        try:
+            report = derive.report_from_stats(stats, submitter_index)
+        except ValueError as exc:
+            # An unusable table is an extraction failure, not a server fault.
+            raise ExtractionError(f"Could not derive a report: {exc}") from exc
+        return {
+            "game": game,
+            "stats": stats,
+            "submitter_index": submitter_index,
+            **report,
+        }
+
     return {
         "game": game,
+        "stats": None,
+        "submitter_index": None,
+        "player": "",
         "kill_values": extracted["kill_values"],
         "kill_rows": extracted["kill_rows"],
         "enemy_deployed_values": extracted["enemy_deployed_values"],

@@ -130,78 +130,119 @@ Return JSON only.
 PROMPT_MEDIEVAL2 = """
 Analyze this Medieval 2 Total War battle-results screenshot.
 
+Transcribe the ENTIRE battle-results table. Do not decide who won, who is an ally,
+or who is an enemy — report the table exactly as it is laid out on screen.
+
 The screenshot may be in English, German, Italian, Spanish, or another language.
-Infer the language from the screenshot itself and identify table columns by meaning, not by one specific word or translation.
+Infer the language from the screenshot itself and identify table columns by meaning,
+not by one specific word or translation.
 
-Return ONLY JSON matching the required schema.
+Return ONLY JSON matching this schema:
 
-TASK 1 — PLAYER KILLS
+{
+  "outcome": "Clear Defeat",
+  "rows": [
+    {
+      "team": 1,
+      "player": "(Arm)_Pdawg",
+      "men_deployed": 905,
+      "men_lost": 863,
+      "men_remaining": 42,
+      "enemies_killed": 982,
+      "prisoners": 180
+    }
+  ]
+}
 
-The battle-results table directly reports kills for each player.
+WHAT TO READ
 
-The submitted player is ALWAYS in the TOP team block.
+The battle-results panel may sit inside a larger screenshot: a whole desktop, a
+browser window, or another application's interface around it. Transcribe only the
+game's own results panel and ignore every number outside it. The panel may also be
+scaled down, cropped or re-compressed, which softens its lines and small digits —
+read it carefully rather than assuming that faint detail is absent.
 
-For kill extraction:
+TABLE STRUCTURE
 
-- look ONLY at the TOP team block;
-- identify the submitted player's row;
-- identify the column whose meaning is enemies killed / opponents killed / kills;
-- infer the correct column from the screenshot language and table structure;
-- read ONLY the submitted player's value in that kills column;
-- put that single integer in kill_values.
+The table lists every player as one row. The rows are grouped into TEAM BLOCKS,
+stacked vertically and separated by a horizontal rule, a wider gap, or a break in
+the row rhythm.
 
-Do NOT sum unit cards.
-Do NOT use values from other players.
-Do NOT use values from the enemy team.
+- there may be TWO blocks, but there may also be THREE or more, or only ONE.
+  Count the separators before reading any number — never assume the count;
+- a team separator is a horizontal rule running the width of the table, with the row
+  spacing widening around it. The table normally also has a rule directly under the
+  column headers: that one is not a separator. Every rule BELOW the first player row
+  separates two teams;
+- a rule can be thin, faint or low in contrast, especially in a rescaled screenshot.
+  Scan the full width of the table for one, and treat a widened gap between two
+  consecutive rows as a separator even where you cannot resolve the line itself;
+- if you end up with every row in a single block, look once more for a separator you
+  may have missed before concluding that the battle had only one team;
+- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a
+  block that block's number as "team";
+- blocks need NOT contain the same number of rows: 1v1, 2v2, 4v4, 2v2v2 and uneven
+  line-ups all occur. Never place a separator where the screenshot does not show one,
+  and never split a block just to even the sides out;
+- emit the rows in the order they appear on screen, top row first, so that row order
+  and team numbering both follow the screenshot;
+- team numbers describe POSITION ONLY. No block is "friendly" and no block is
+  "enemy" — that is decided later, outside this transcription;
+- clan or team tags inside player names are NOT team indicators: the same tag can
+  appear in more than one block. Use the separators, never the names.
 
-Do NOT confuse kills with:
+PER-ROW FIELDS
 
-- men deployed / placed / initial army strength;
-- men lost / casualties;
-- men remaining / survivors;
-- prisoners / captured enemies;
-- any value in parentheses if it represents a different statistic;
+For every player row, in every block, report:
+
+- "team": the block number, counted from the top;
+- "player": the player name as written, transcribed verbatim, including any clan
+  tag, punctuation, digits or symbols;
+- "men_deployed": the deployed / placed / initial / starting army strength;
+- "men_lost": the men lost / casualties;
+- "men_remaining": the men remaining / survivors;
+- "enemies_killed": the enemies killed — the PLAIN number in that column;
+- "prisoners": the number in PARENTHESES in the enemies-killed column.
+
+The kills column holds TWO numbers per row, for example "982 (180)". The plain
+number is "enemies_killed" (982) and the bracketed number is "prisoners" (180).
+Report both, and never merge or swap them.
+
+Identify each column by meaning, from the screenshot's own header row and language.
+Equivalent labels include deployed / placed / fielded / initial / starting, lost /
+casualties / fallen, remaining / surviving, and killed / slain, plus their
+translations.
+
+"outcome" is the panel's own verdict text above the table, transcribed verbatim in
+the screenshot language ("Clear Defeat", "Close Victory", "Niederlage", ...).
+
+MISSING AND UNREADABLE VALUES
+
+- if a numeric cell is genuinely absent or you cannot read it, emit null;
+- never guess, and never substitute 0 for a value you could not read;
+- a cell that really shows 0 is 0. Do not confuse 0 with null;
+- if a row shows no bracketed number in the kills column, "prisoners" is null;
+- if no verdict text is visible, "outcome" is null;
+- read small glyphs by shape rather than defaulting to a round number: a 4 has an
+  open diagonal and a stem, a 0 is a closed loop.
+
+Do NOT report:
+
+- any total, average or summary row that is not a player;
+- rating, ranking or score columns;
+- tooltip or pop-up values;
 - any unrelated UI number.
-
-TASK 2 — ENEMY DEPLOYED / INITIAL STRENGTH
-
-The enemy army is ALWAYS represented by the LOWER team block in the battle-results table.
-
-For deployed strength:
-
-- IGNORE THE TOP team block;
-- look ONLY at the LOWER enemy team block;
-- identify the column whose meaning is deployed / placed / initial / starting army strength;
-- infer the correct column from the screenshot language and table structure;
-- read that deployed/initial value for EVERY enemy player in the LOWER team block;
-- put all those values in enemy_deployed_values.
-
-Do NOT use:
-
-- losses / casualties;
-- remaining / survivors;
-- kills;
-- prisoners / captures;
-- values from the TOP team block;
-- unit-card values;
-- any unrelated UI number.
-
-LANGUAGE RULE:
-
-- Do NOT depend on fixed labels such as "Gegner Getötet" or "Man. Platziert".
-- Determine the screenshot language automatically.
-- Use the semantic role and position of each column.
-- English, German, Italian, Spanish, and other languages are all valid.
 
 FINAL VERIFICATION:
 
-1. kill_values must contain ONLY the submitted player's direct kill total from the TOP team block.
-2. kill_values should normally contain exactly ONE integer.
-3. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER enemy team block.
-4. Include every enemy player in the LOWER block.
-5. Do not include any values from the TOP block in enemy_deployed_values.
-6. Do not confuse prisoners/captured values with kills.
-7. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+1. Every player row visible in the table appears exactly once in "rows".
+2. "rows" is in top-to-bottom screen order.
+3. Team numbers start at 1 for the top block and increase downward with no gaps.
+4. The number of distinct team numbers equals the number of blocks you counted.
+5. Every row carries all seven fields; unreadable numeric cells are null, not 0.
+6. "enemies_killed" is the plain number and "prisoners" the bracketed one, never reversed.
+7. No row is invented, and no visible row is omitted, to make the blocks equal in size.
+8. Column identification is based on semantic meaning in the screenshot language, not on any single hard-coded label.
 
 Return JSON only.
 """
@@ -283,6 +324,10 @@ FINAL VERIFICATION:
 
 Return JSON only.
 """
+
+# Games whose extraction prompt returns the whole results table rather than a
+# ready-made report. Their report is derived from that transcription in derive.py.
+STATS_GAMES = {"Medieval 2 Total War"}
 
 EXTRACTION_PROMPTS = {
     "Warhammer 3 Total War": PROMPT_WARHAMMER3,

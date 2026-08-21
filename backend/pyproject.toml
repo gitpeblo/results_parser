@@ -17,6 +17,14 @@ dependencies = [
 [tool.poetry]
 package-mode = false
 
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0"
+
+[tool.pytest.ini_options]
+# derive.py is importable as app.derive without installing the app as a package.
+pythonpath = ["."]
+testpaths = ["tests"]
+
 [tool.uv]
 package = false
 

@@ -7,6 +7,11 @@ const thumbImg = thumb.querySelector('img');
 const modal = document.getElementById('modal');
 const modalImageBox = document.getElementById('modal-image');
 const modalImg = modalImageBox.querySelector('img');
+const statsPanel = document.getElementById('stats-panel');
+const statsTable = document.getElementById('stats-table');
+const submitterSelect = document.getElementById('submitter-select');
+const submitterApply = document.getElementById('submitter-apply');
+const submitterStatus = document.getElementById('submitter-status');
 
 drop.addEventListener('click', () => fileInput.click());
 drop.addEventListener('keydown', e => {
@@ -33,6 +38,12 @@ modalImageBox.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
 });
+
+submitterSelect.addEventListener('change', () => {
+  submitterApply.disabled = Number(submitterSelect.value) === current.submitter_index;
+  submitterStatus.textContent = '';
+});
+submitterApply.addEventListener('click', applySubmitter);
 
 function openModal() {
   modal.hidden = false;
@@ -103,8 +114,91 @@ function colorizeJson(obj) {
   );
 }
 
-function fillModal(body) {
+// The number columns, in the screenshot's own order.
+const STAT_COLUMNS = [
+  ['men_deployed', 'dep'],
+  ['men_lost', 'lost'],
+  ['men_remaining', 'rem'],
+  ['enemies_killed', 'kill'],
+  ['prisoners', 'pris'],
+];
+
+function cell(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+// The whole transcribed table, laid out like the panel it came from: team blocks
+// split by a labelled rule, the submitted player's row picked out, and every
+// deployed value that feeds enemy_deployed_values marked, so the derivation can be
+// checked against the screenshot beside it rather than taken on trust.
+function renderStatsTable(stats, submitterIndex) {
+  statsTable.innerHTML = '';
+  const rows = stats.rows;
+  const ownTeam = rows[submitterIndex] ? rows[submitterIndex].team : null;
+
+  const head = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  headRow.appendChild(cell('th', 'player'));
+  STAT_COLUMNS.forEach(([, label]) => headRow.appendChild(cell('th', label, 'num')));
+  head.appendChild(headRow);
+  statsTable.appendChild(head);
+
+  const body = document.createElement('tbody');
+  rows.forEach((row, i) => {
+    if (i > 0 && row.team !== rows[i - 1].team) {
+      const rule = document.createElement('tr');
+      rule.className = 'team-rule';
+      const label = cell('td', `team ${row.team}`);
+      label.colSpan = STAT_COLUMNS.length + 1;
+      rule.appendChild(label);
+      body.appendChild(rule);
+    }
+    const tr = document.createElement('tr');
+    if (i === submitterIndex) tr.className = 'is-submitter';
+    tr.appendChild(cell('td', row.player || '—', 'player'));
+    STAT_COLUMNS.forEach(([field]) => {
+      const value = row[field];
+      const feeds = field === 'men_deployed' && row.team !== ownTeam && value !== null;
+      tr.appendChild(cell('td', value === null ? '—' : value.toLocaleString(),
+        feeds ? 'num feeds' : 'num'));
+    });
+    body.appendChild(tr);
+  });
+  statsTable.appendChild(body);
+}
+
+function renderSubmitterSelect(stats, submitterIndex) {
+  submitterSelect.innerHTML = '';
+  stats.rows.forEach((row, i) => {
+    const option = document.createElement('option');
+    option.value = String(i);
+    option.textContent = `T${row.team} · ${row.player || '(unnamed)'}`;
+    option.selected = i === submitterIndex;
+    submitterSelect.appendChild(option);
+  });
+  submitterApply.disabled = true;
+  submitterStatus.textContent = '';
+}
+
+function fillModal(envelope) {
+  const body = envelope.report;
+  const stats = envelope.stats;
   document.getElementById('modal-game').textContent = body.game;
+
+  statsPanel.hidden = !stats;
+  document.getElementById('stats-json-block').hidden = !stats;
+  // A table needs more of the modal than a couple of chip rows do.
+  document.querySelector('.modal-inner').classList.toggle('with-table', Boolean(stats));
+  if (stats) {
+    document.getElementById('meta-outcome').textContent = stats.outcome || '';
+    renderStatsTable(stats, envelope.submitter_index);
+    renderSubmitterSelect(stats, envelope.submitter_index);
+    document.getElementById('stats-json').innerHTML = colorizeJson(stats);
+  }
+
   const killRows = body.kill_rows && body.kill_rows.length > 1 ? body.kill_rows : null;
   const shape = killRows
     ? ` · ${killRows.map((r) => r.filter((v) => v !== null).length).join('-')}`
@@ -115,9 +209,45 @@ function fillModal(body) {
     `${body.enemy_deployed_values.length} value${body.enemy_deployed_values.length === 1 ? '' : 's'} · total <b>${body.total_deployed.toLocaleString()}</b>`;
   renderChips(document.getElementById('chips-kills'), body.kill_values, killRows);
   renderChips(document.getElementById('chips-deployed'), body.enemy_deployed_values);
-  document.getElementById('raw-json').innerHTML = colorizeJson(body);
+  document.getElementById('report-json').innerHTML = colorizeJson(body);
 }
 
+// Picking a different player re-derives the record from the table already stored
+// with it — no second reading of the screenshot.
+async function applySubmitter() {
+  const index = Number(submitterSelect.value);
+  submitterApply.disabled = true;
+  submitterStatus.className = 'submitter-status working';
+  submitterStatus.textContent = 'Re-reckoning…';
+  try {
+    const res = await fetch(`/results/${current.report.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ submitter_index: index }),
+    });
+    const envelope = await res.json();
+    if (!res.ok) throw new Error(envelope.detail || res.statusText);
+    show(envelope);
+    submitterStatus.className = 'submitter-status';
+    submitterStatus.textContent = '';
+  } catch (err) {
+    submitterStatus.className = 'submitter-status error';
+    submitterStatus.textContent = err.message;
+    submitterApply.disabled = false;
+  }
+}
+
+function show(envelope) {
+  current = envelope;
+  document.getElementById('game-badge').textContent = envelope.report.game;
+  document.getElementById('stat-killed').textContent =
+    envelope.report.total_killed.toLocaleString();
+  document.getElementById('stat-deployed').textContent =
+    envelope.report.total_deployed.toLocaleString();
+  fillModal(envelope);
+}
+
+let current = null;
 let currentObjectUrl = null;
 
 async function upload(file) {
@@ -135,15 +265,12 @@ async function upload(file) {
   form.append('file', file);
   try {
     const res = await fetch('/analyze', { method: 'POST', body: form });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.detail || res.statusText);
+    const envelope = await res.json();
+    if (!res.ok) throw new Error(envelope.detail || res.statusText);
 
     status.className = '';
     status.textContent = '';
-    document.getElementById('game-badge').textContent = body.game;
-    document.getElementById('stat-killed').textContent = body.total_killed.toLocaleString();
-    document.getElementById('stat-deployed').textContent = body.total_deployed.toLocaleString();
-    fillModal(body);
+    show(envelope);
     card.hidden = false;
   } catch (err) {
     status.className = 'error';

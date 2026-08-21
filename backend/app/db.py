@@ -27,19 +27,30 @@ class AnalysisResult(Base):
     enemy_deployed_values: Mapped[list] = mapped_column(JSONB)
     total_killed: Mapped[int] = mapped_column(Integer)
     total_deployed: Mapped[int] = mapped_column(Integer)
+    # The whole results table as the model transcribed it. Null for the games whose
+    # prompt returns a ready-made report, and for rows written before it existed.
+    stats: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Which stats row the report was derived from, so the choice survives a reload
+    # and the page can offer a different one.
+    submitter_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     def to_dict(self) -> dict:
+        """The two structures the page reads: the transcription and the report."""
         return {
-            "id": self.id,
-            "created_at": self.created_at.isoformat(),
-            "player": self.player,
-            "filename": self.filename,
-            "game": self.game,
-            "kill_values": self.kill_values,
-            "kill_rows": self.kill_rows,
-            "enemy_deployed_values": self.enemy_deployed_values,
-            "total_killed": self.total_killed,
-            "total_deployed": self.total_deployed,
+            "stats": self.stats,
+            "submitter_index": self.submitter_index,
+            "report": {
+                "id": self.id,
+                "created_at": self.created_at.isoformat(),
+                "player": self.player,
+                "filename": self.filename,
+                "game": self.game,
+                "kill_values": self.kill_values,
+                "kill_rows": self.kill_rows,
+                "enemy_deployed_values": self.enemy_deployed_values,
+                "total_killed": self.total_killed,
+                "total_deployed": self.total_deployed,
+            },
         }
 
 
@@ -62,12 +73,14 @@ def init_db() -> None:
     # create_all leaves existing tables alone, so columns added after the first
     # deploy need their own nudge.
     with engine.begin() as conn:
-        conn.execute(
-            text(
-                "ALTER TABLE analysis_results "
-                "ADD COLUMN IF NOT EXISTS kill_rows JSONB"
+        for column in (
+            "kill_rows JSONB",
+            "stats JSONB",
+            "submitter_index INTEGER",
+        ):
+            conn.execute(
+                text(f"ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS {column}")
             )
-        )
 
 
 def get_session():
