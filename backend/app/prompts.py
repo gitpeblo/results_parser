@@ -41,6 +41,7 @@ Infer the language from the screenshot itself and identify fields by meaning, no
 Return ONLY JSON matching this schema:
 
 {
+  "player": "(Arm)_SirPrize",
   "left_rows": [[...], ...],
   "right_rows": [[...], ...],
   "enemy_deployed_values": [...]
@@ -111,6 +112,17 @@ Do NOT use:
 - tooltip values;
 - any statistic other than deployed/initial army strength.
 
+TASK 3 — THE SUBMITTING PLAYER
+
+The submitting player is ALWAYS the TOP summary block, whose army is the one with the
+unit cards in the LEFT column.
+
+- read the player or lord NAME in that TOP block;
+- transcribe it verbatim, including any clan tag, punctuation, digits or symbols;
+- put it in "player";
+- if that block shows no readable name, "player" is null. Never substitute the
+  faction name, the lord's character name from the side panels, or the enemy's name.
+
 FINAL VERIFICATION:
 
 1. Every visible unit card in the LEFT column contributes exactly one entry to left_rows.
@@ -122,7 +134,8 @@ FINAL VERIFICATION:
 7. In each grid, no value may follow an empty slot.
 8. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER center summary block.
 9. No deployed values from the TOP summary block may be included.
-10. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+10. "player" is the name in the TOP summary block, never the lower block's and never a faction name.
+11. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
 
 Return JSON only.
 """
@@ -250,84 +263,116 @@ Return JSON only.
 PROMPT_NAPOLEON = """
 Analyze this Napoleon Total War battle-results screenshot.
 
-The screenshot may be in English, German, Italian, Spanish, or another language.
-Infer the language from the screenshot itself and identify table columns by meaning, not by one specific word or translation.
+Transcribe the ENTIRE battle-results table. Do not decide who won, who is an ally,
+or who is an enemy — report the table exactly as it is laid out on screen.
 
-Return ONLY JSON matching the required schema.
+The screenshot may be in English, German, Italian, Spanish, or another language.
+Infer the language from the screenshot itself and identify table columns by meaning,
+not by one specific word or translation.
+
+Return ONLY JSON matching this schema:
+
+{
+  "outcome": "Victory",
+  "rows": [
+    {
+      "team": 1,
+      "player": "(Arm)_Starkill",
+      "men_deployed": 2204,
+      "men_lost": 1755,
+      "enemies_killed": 2044,
+      "skill_rating": 26582,
+      "rating_change": 384
+    }
+  ]
+}
+
+WHAT TO READ
+
+Read the table under the "Battle Results" tab. If a "Unit Statistics" tab is also
+present, ignore it. The panel may sit inside a larger screenshot, and may be scaled
+down or re-compressed — read it carefully rather than assuming that faint detail is
+absent.
 
 TABLE STRUCTURE
 
-There is ONE results table listing every player as a row.
-The rows are grouped into TWO teams.
+The table lists every player as one row, and the rows are grouped into TEAM BLOCKS of
+consecutive rows.
 
-Team grouping is shown by some combination of:
+- there may be TWO blocks, but there may also be THREE or more, or only ONE.
+  Never assume the count;
+- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a block
+  that block's number as "team";
+- blocks need NOT be the same size;
+- the PRIMARY signal is the SIGN of the rating change. A team wins or loses together,
+  so every player in one block shares one sign: all gains, or all losses. Read the
+  signs down the column first, and start a NEW block wherever the sign flips between
+  two consecutive rows. Two rows with the same sign, with no sign flip between them,
+  are on the SAME team;
+- the secondary signal is a marker in the LEFT MARGIN — a medal, star, arrow or
+  similar — drawn once per block and spanning that block's rows. Use it to confirm the
+  split, and use it alone when no rating changes are shown;
+- do NOT group by row shading. The rows are shaded in alternating bands, so shading
+  changes on EVERY row and says nothing about teams;
+- emit the rows in the order they appear on screen, top row first;
+- team numbers describe POSITION ONLY. No block is "friendly" and no block is
+  "enemy" — that is decided later, outside this transcription;
+- clan or team tags inside player names are NOT team indicators.
 
-- a gap, divider, or change of row shading between the two groups;
-- team markers, icons, arrows, or medals in the left margin spanning each group;
-- the sign of the rating change (one team gains, the other loses).
+PER-ROW FIELDS
 
-The submitted player's team is ALWAYS the UPPER group of rows.
-The enemy team is ALWAYS the LOWER group of rows.
+For every player row report:
 
-TASK 1 — PLAYER KILLS
+- "team": the block number, counted from the top;
+- "player": the player name as written, verbatim, including any clan tag,
+  punctuation, digits or symbols;
+- "men_deployed": the deployed / placed / initial army strength;
+- "men_lost": the losses / casualties;
+- "enemies_killed": the enemies killed;
+- "skill_rating": the rating number — typically four or five digits;
+- "rating_change": the signed change shown with the rating, as a positive or
+  negative integer. "(+384)" is 384 and "(-430)" is -430.
 
-The table directly reports kills for each player.
+Identify each column by meaning, from the screenshot's own header row and language.
+Never put a rating value in "enemies_killed": the rating is the larger number, and it
+is the one carrying a signed change beside or beneath it.
 
-For kill extraction:
+"outcome" is the panel's own verdict text, usually on a hanging sign above the table,
+transcribed verbatim in the screenshot language ("Victory", "Defeat", ...).
 
-- look ONLY at the UPPER team group;
-- the submitted player is the FIRST row of that upper group;
-- identify the column whose meaning is enemies killed / opponents killed / kills;
-- infer the correct column from the screenshot language and table structure;
-- read ONLY the submitted player's value in that kills column;
-- put that single integer in kill_values.
+MISSING AND UNREADABLE VALUES
 
-Do NOT use values from other players, including team-mates.
-Do NOT use values from the enemy team.
-Do NOT sum anything.
+- if a numeric cell is genuinely absent or you cannot read it, emit null;
+- never guess, and never substitute 0 for a value you could not read;
+- a cell that really shows 0 is 0. Do not confuse 0 with null;
+- if no verdict text is visible, "outcome" is null.
 
-TASK 2 — ENEMY DEPLOYED / INITIAL STRENGTH
+Do NOT report:
 
-For deployed strength:
-
-- IGNORE the UPPER team group entirely;
-- look ONLY at the LOWER enemy team group;
-- identify the column whose meaning is deployed / placed / initial / starting army strength;
-- infer the correct column from the screenshot language and table structure;
-- read that deployed/initial value for EVERY enemy player row in the lower group;
-- put all those values in enemy_deployed_values.
-
-COLUMN CONFUSION RULES
-
-Do NOT confuse kills or deployed strength with:
-
-- losses / casualties;
-- men remaining / survivors;
-- skill rating or ranking points — typically a large four-to-five digit number,
-  often followed by a signed change such as (+384) or (-430);
-- any value shown in parentheses;
-- achievements, medals, or icon columns;
+- the achievements or medal columns;
+- any total, average or summary row that is not a player;
+- tooltip or pop-up values;
 - any unrelated UI number.
-
-The rating column and its parenthesised change must NEVER be used.
 
 FINAL VERIFICATION:
 
-1. kill_values must contain ONLY the submitted player's direct kill total.
-2. kill_values should normally contain exactly ONE integer.
-3. That integer comes from the FIRST row of the UPPER team group.
-4. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER team group.
-5. Include every enemy player row in the lower group.
-6. No value from the upper group may appear in enemy_deployed_values.
-7. No rating value, and no value in parentheses, may appear in either field.
-8. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+1. Every player row visible in the table appears exactly once in "rows".
+2. "rows" is in top-to-bottom screen order.
+3. Team numbers start at 1 for the top block and increase downward with no gaps.
+4. Within one team, the rating changes all share the same sign — check every row of
+   every block before answering, and re-split the blocks if one does not.
+5. A block boundary sits exactly where the sign of the rating change flips.
+6. "skill_rating" and "rating_change" hold the rating and its change; "enemies_killed" never does.
+7. Unreadable numeric cells are null, not 0.
+8. No row is invented, and no visible row is omitted.
+9. Column identification is based on semantic meaning in the screenshot language, not on any single hard-coded label.
 
 Return JSON only.
 """
 
 # Games whose extraction prompt returns the whole results table rather than a
 # ready-made report. Their report is derived from that transcription in derive.py.
-STATS_GAMES = {"Medieval 2 Total War"}
+STATS_GAMES = {"Medieval 2 Total War", "Napoleon Total War"}
 
 EXTRACTION_PROMPTS = {
     "Warhammer 3 Total War": PROMPT_WARHAMMER3,

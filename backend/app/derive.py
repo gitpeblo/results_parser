@@ -8,6 +8,9 @@ visibly misread in both structures and the fix belongs in prompts.py.
 why a battle with three or more teams needs no special handling here.
 """
 
+# One row shape across the games that transcribe a table. Each game fills the columns
+# its panel actually shows and leaves the rest null: Medieval 2 has no rating, Napoleon
+# has no survivors or prisoners column.
 INT_FIELDS = (
     "team",
     "men_deployed",
@@ -15,6 +18,8 @@ INT_FIELDS = (
     "men_remaining",
     "enemies_killed",
     "prisoners",
+    "skill_rating",
+    "rating_change",
 )
 
 

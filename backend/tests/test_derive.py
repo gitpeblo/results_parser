@@ -121,3 +121,39 @@ def test_row_without_a_team_number_is_refused():
     stats = {"rows": [row(1, "me", 100, 10, 90, 50, 5), {"player": "orphan"}]}
     with pytest.raises(ValueError):
         report_from_stats(stats, 0)
+
+
+# Napoleon's table has no survivors or prisoners column, but carries a skill rating.
+NAPOLEON = {
+    "outcome": "Victory",
+    "rows": [
+        {"team": 1, "player": "(Arm)_Starkill", "men_deployed": 2204, "men_lost": 1755,
+         "men_remaining": None, "enemies_killed": 2044, "prisoners": None,
+         "skill_rating": 26582, "rating_change": 384},
+        {"team": 1, "player": "LaGarde", "men_deployed": 2044, "men_lost": 1379,
+         "men_remaining": None, "enemies_killed": 1189, "prisoners": None,
+         "skill_rating": 23330, "rating_change": 416},
+        {"team": 2, "player": "*VGS* boulet", "men_deployed": 2344, "men_lost": 1903,
+         "men_remaining": None, "enemies_killed": 948, "prisoners": None,
+         "skill_rating": 27605, "rating_change": -371},
+        {"team": 2, "player": "(Arm)_HMS Artibella", "men_deployed": 2004, "men_lost": 1705,
+         "men_remaining": None, "enemies_killed": 1447, "prisoners": None,
+         "skill_rating": 31981, "rating_change": -430},
+    ],
+}
+
+
+def test_a_table_without_survivors_or_prisoners_still_derives():
+    report = report_from_stats(NAPOLEON, 0)
+    assert report["player"] == "(Arm)_Starkill"
+    assert report["kill_values"] == [2044]
+    # The two numbers the Napoleon path produced before it read the whole table.
+    assert report["enemy_deployed_values"] == [2344, 2004]
+    assert report["total_deployed"] == 4348
+
+
+def test_ratings_are_never_mistaken_for_deployed_strength():
+    report = report_from_stats(NAPOLEON, 2)
+    assert report["enemy_deployed_values"] == [2204, 2044]
+    assert report["total_deployed"] == 4248
+    assert 27605 not in report["enemy_deployed_values"]

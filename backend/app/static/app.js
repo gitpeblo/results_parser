@@ -135,14 +135,29 @@ function colorizeJson(obj) {
   );
 }
 
-// The number columns, in the screenshot's own order.
+// Every number column any game's table can hold, in reading order. A game fills the
+// ones its panel shows, so the table renders only the columns some row actually has.
 const STAT_COLUMNS = [
   ['men_deployed', 'dep'],
   ['men_lost', 'lost'],
   ['men_remaining', 'rem'],
   ['enemies_killed', 'kill'],
   ['prisoners', 'pris'],
+  ['skill_rating', 'rating'],
+  ['rating_change', '±'],
 ];
+
+function presentColumns(rows) {
+  return STAT_COLUMNS.filter(([field]) =>
+    rows.some((row) => row[field] !== null && row[field] !== undefined));
+}
+
+// A rating change reads as a change only with its sign on it.
+function cellText(field, value) {
+  if (value === null || value === undefined) return '—';
+  if (field === 'rating_change' && value > 0) return `+${value.toLocaleString()}`;
+  return value.toLocaleString();
+}
 
 function cell(tag, text, className) {
   const el = document.createElement(tag);
@@ -159,11 +174,12 @@ function renderStatsTable(stats, submitterIndex) {
   statsTable.innerHTML = '';
   const rows = stats.rows;
   const ownTeam = rows[submitterIndex] ? rows[submitterIndex].team : null;
+  const columns = presentColumns(rows);
 
   const head = document.createElement('thead');
   const headRow = document.createElement('tr');
   headRow.appendChild(cell('th', 'player'));
-  STAT_COLUMNS.forEach(([, label]) => headRow.appendChild(cell('th', label, 'num')));
+  columns.forEach(([, label]) => headRow.appendChild(cell('th', label, 'num')));
   head.appendChild(headRow);
   statsTable.appendChild(head);
 
@@ -173,18 +189,17 @@ function renderStatsTable(stats, submitterIndex) {
       const rule = document.createElement('tr');
       rule.className = 'team-rule';
       const label = cell('td', `team ${row.team}`);
-      label.colSpan = STAT_COLUMNS.length + 1;
+      label.colSpan = columns.length + 1;
       rule.appendChild(label);
       body.appendChild(rule);
     }
     const tr = document.createElement('tr');
     if (i === submitterIndex) tr.className = 'is-submitter';
     tr.appendChild(cell('td', row.player || '—', 'player'));
-    STAT_COLUMNS.forEach(([field]) => {
+    columns.forEach(([field]) => {
       const value = row[field];
       const feeds = field === 'men_deployed' && row.team !== ownTeam && value !== null;
-      tr.appendChild(cell('td', value === null ? '—' : value.toLocaleString(),
-        feeds ? 'num feeds' : 'num'));
+      tr.appendChild(cell('td', cellText(field, value), feeds ? 'num feeds' : 'num'));
     });
     body.appendChild(tr);
   });
@@ -278,8 +293,11 @@ function scoreText(value) {
 function renderScores(envelope) {
   const { total_killed: killed, total_deployed: deployed } = envelope.report;
   const plain = score(killed, deployed);
-  const n = teamSize(envelope.stats, envelope.submitter_index);
-  const normalized = plain === null || n === null ? null : n * plain;
+  const counted = teamSize(envelope.stats, envelope.submitter_index);
+  // With no table to count a team in, take the battle as a duel: N = 1 leaves the
+  // score equal to the bare fraction, which is still a score worth reporting.
+  const n = counted === null ? 1 : counted;
+  const normalized = plain === null ? null : n * plain;
 
   document.getElementById('stat-score').textContent = scoreText(plain);
   document.getElementById('stat-score-norm').textContent = scoreText(normalized);
@@ -291,9 +309,8 @@ function renderScores(envelope) {
     return;
   }
   const base = `K ${killed.toLocaleString()} · E ${deployed.toLocaleString()} → ${plain.toFixed(2)}`;
-  values.textContent = n === null
-    ? `${base} (team size unknown for this game, so no normalised score)`
-    : `${base} · N ${n} → ${normalized.toFixed(2)}`;
+  const nNote = counted === null ? `N ${n} (assumed, no team read)` : `N ${n}`;
+  values.textContent = `${base} · ${nNote} → ${normalized.toFixed(2)}`;
 }
 
 function show(envelope) {

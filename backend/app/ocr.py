@@ -195,7 +195,11 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
     enemy_deployed_values = answer.get("enemy_deployed_values")
     if not isinstance(kill_values, list) or not isinstance(enemy_deployed_values, list):
         raise ExtractionError(f"Model response missing expected fields: {answer}")
+    # Only the card-grid games report a name here; it is the submitter's, since those
+    # panels always put the submitting player's army on the same side.
+    player = answer.get("player")
     return {
+        "player": "" if player is None else str(player),
         "kill_values": [int(v) for v in kill_values],
         "kill_rows": kill_rows,
         "enemy_deployed_values": [int(v) for v in enemy_deployed_values],
@@ -235,7 +239,7 @@ def parse_image(data: bytes) -> dict:
         "game": game,
         "stats": None,
         "submitter_index": None,
-        "player": "",
+        "player": extracted["player"],
         "kill_values": extracted["kill_values"],
         "kill_rows": extracted["kill_rows"],
         "enemy_deployed_values": extracted["enemy_deployed_values"],
