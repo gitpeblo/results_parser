@@ -293,6 +293,11 @@ function scoreText(value) {
   return value === null ? '—' : value.toFixed(2);
 }
 
+// One line, one shape, whether the values are numbers or still to come.
+function valuesLine({ k, e, ke, n, score }) {
+  return `K: ${k} · E: ${e} → K/E: ${ke} · N: ${n} → SCORE: ${score}`;
+}
+
 function renderScores(envelope) {
   const { total_killed: killed, total_deployed: deployed } = envelope.report;
   const plain = score(killed, deployed);
@@ -305,16 +310,15 @@ function renderScores(envelope) {
   document.getElementById('stat-score').textContent = scoreText(plain);
   document.getElementById('stat-score-norm').textContent = scoreText(normalized);
 
-  // The same reckoning written out with this battle's own numbers in it.
-  const values = document.getElementById('formula-values');
-  if (plain === null) {
-    values.textContent = 'No enemy headcount was read, so there is nothing to divide by.';
-    return;
-  }
-  const base = `K: ${killed.toLocaleString()} · E: ${deployed.toLocaleString()}`
-    + ` → K/E: ${plain.toFixed(2)}`;
-  const nNote = counted === null ? `N: ${n} (assumed, no team read)` : `N: ${n}`;
-  values.textContent = `${base} · ${nNote} → SCORE: ${normalized.toFixed(2)}`;
+  // The same reckoning written out with this battle's own numbers in it. A headcount
+  // of nothing leaves the two results dashed rather than dividing by it.
+  document.getElementById('formula-values').textContent = valuesLine({
+    k: killed.toLocaleString(),
+    e: deployed.toLocaleString(),
+    ke: plain === null ? '—' : plain.toFixed(2),
+    n: counted === null ? `${n} (assumed)` : `${n}`,
+    score: normalized === null ? '—' : normalized.toFixed(2),
+  });
 }
 
 function show(envelope) {
@@ -352,10 +356,10 @@ function resetCard() {
   lockSubmitter('—');
   document.getElementById('inspect').disabled = true;
   // The definition is the rule, not a result: it reads the same before any battle has
-  // been submitted, so the button stays live and only the worked example waits.
+  // been submitted, so the button stays live and the worked example waits as a row of
+  // dashes in the shape it will take.
   document.getElementById('formula-values').textContent =
-    'K is your kills and E the enemy starting headcount, both read off the screenshot; '
-    + 'N is the number of players on your team in it.';
+    valuesLine({ k: '—', e: '—', ke: '—', n: '—', score: '—' });
 }
 
 // Where there is nothing to choose — an empty card, or Warhammer, whose panel always

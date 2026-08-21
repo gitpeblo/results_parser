@@ -443,15 +443,15 @@ pre {
   font-size: 1.4rem; line-height: 1; cursor: pointer;
 }
 .formula-close:hover, .formula-close:focus-visible { color: var(--brass); outline: none; }
-.formula-intro { color: var(--faded); font-size: 0.76rem; }
+.formula-intro { color: var(--faded); font-size: 0.843rem; }
 .formula-line {
   display: flex; align-items: center; justify-content: center;
   gap: 0.4rem;
   font-family: Cinzel, serif;
-  font-size: 0.82rem;
+  font-size: 0.903rem;
   margin: 0.05rem auto 0.25rem;
 }
-.formula-line .lhs { font-size: 0.86rem; }
+.formula-line .lhs { font-size: 0.943rem; }
 .formula-line .eq { color: var(--faded); }
 /* A stacked fraction, ruled like the one in the note it came from. */
 .frac { display: inline-flex; flex-direction: column; text-align: center; }
@@ -462,16 +462,24 @@ pre {
   color: var(--brass);
 }
 .formula-line.boxed .frac .fden { border-top-color: var(--brass); }
-.formula-note { font-size: 0.76rem; color: var(--faded); line-height: 1.35; }
+.formula-note { font-size: 0.843rem; color: var(--faded); line-height: 1.35; }
 .formula-note b { color: var(--parchment); font-weight: 700; }
+/* The three terms, symbols in their own column so they read down the margin. */
+.formula-terms { list-style: none; margin: 0.1rem 0 0.15rem; }
+.formula-terms li {
+  display: grid; grid-template-columns: 1.3rem auto;
+  align-items: baseline;
+  font-size: 0.843rem; color: var(--faded); line-height: 1.4;
+}
+.formula-terms b { font-family: Cinzel, serif; font-weight: 700; color: var(--brass); }
 .formula-why {
-  font-size: 0.75rem;
+  font-size: 0.833rem;
   color: var(--faded);
   font-style: italic;
   line-height: 1.35;
 }
 .formula-values {
-  font-size: 0.76rem; color: var(--parchment);
+  font-size: 0.843rem; color: var(--parchment);
   font-variant-numeric: tabular-nums;
   border-top: 1px solid var(--line);
   padding-top: 0.3rem; margin-top: 0.25rem;
