@@ -8,6 +8,8 @@ const modal = document.getElementById('modal');
 const modalImageBox = document.getElementById('modal-image');
 const modalImg = modalImageBox.querySelector('img');
 const statsPanel = document.getElementById('stats-panel');
+const formulaBtn = document.getElementById('formula-btn');
+const formulaOverlay = document.getElementById('formula-overlay');
 const statsTable = document.getElementById('stats-table');
 const submitterSelect = document.getElementById('submitter-select');
 const submitterApply = document.getElementById('submitter-apply');
@@ -36,11 +38,30 @@ modalImageBox.addEventListener('click', e => {
   if (e.target === modalImg) modalImageBox.classList.toggle('zoomed');
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Escape') { closeModal(); closeFormula(); }
 });
 
+formulaBtn.addEventListener('click', () => {
+  formulaOverlay.hidden ? openFormula() : closeFormula();
+});
+document.getElementById('formula-close').addEventListener('click', closeFormula);
+document.addEventListener('click', e => {
+  if (formulaOverlay.hidden) return;
+  if (!formulaOverlay.contains(e.target) && e.target !== formulaBtn) closeFormula();
+});
+
+function openFormula() {
+  formulaOverlay.hidden = false;
+  formulaBtn.setAttribute('aria-expanded', 'true');
+  document.getElementById('formula-close').focus();
+}
+function closeFormula() {
+  formulaOverlay.hidden = true;
+  formulaBtn.setAttribute('aria-expanded', 'false');
+}
+
 submitterSelect.addEventListener('change', () => {
-  submitterApply.disabled = Number(submitterSelect.value) === current.submitter_index;
+  submitterApply.disabled = !current || Number(submitterSelect.value) === current.submitter_index;
   submitterStatus.textContent = '';
 });
 submitterApply.addEventListener('click', applySubmitter);
@@ -179,6 +200,7 @@ function renderSubmitterSelect(stats, submitterIndex) {
     option.selected = i === submitterIndex;
     submitterSelect.appendChild(option);
   });
+  submitterSelect.disabled = false;
   submitterApply.disabled = true;
   submitterStatus.textContent = '';
 }
@@ -195,7 +217,6 @@ function fillModal(envelope) {
   if (stats) {
     document.getElementById('meta-outcome').textContent = stats.outcome || '';
     renderStatsTable(stats, envelope.submitter_index);
-    renderSubmitterSelect(stats, envelope.submitter_index);
     document.getElementById('stats-json').innerHTML = colorizeJson(stats);
   }
 
@@ -237,23 +258,103 @@ async function applySubmitter() {
   }
 }
 
+// Score = K / E, then normalised for team size as N · K / E, where N counts the
+// players on the submitter's own team. N is only knowable from a transcribed table,
+// so the normalised score is Medieval 2 only for now.
+function teamSize(stats, submitterIndex) {
+  const submitter = stats && stats.rows[submitterIndex];
+  if (!submitter) return null;
+  return stats.rows.filter((row) => row.team === submitter.team).length;
+}
+
+function score(killed, deployed) {
+  return deployed > 0 ? killed / deployed : null;
+}
+
+function scoreText(value) {
+  return value === null ? '—' : value.toFixed(2);
+}
+
+function renderScores(envelope) {
+  const { total_killed: killed, total_deployed: deployed } = envelope.report;
+  const plain = score(killed, deployed);
+  const n = teamSize(envelope.stats, envelope.submitter_index);
+  const normalized = plain === null || n === null ? null : n * plain;
+
+  document.getElementById('stat-score').textContent = scoreText(plain);
+  document.getElementById('stat-score-norm').textContent = scoreText(normalized);
+
+  // The same reckoning written out with this battle's own numbers in it.
+  const values = document.getElementById('formula-values');
+  if (plain === null) {
+    values.textContent = 'No enemy headcount was read, so there is nothing to divide by.';
+    return;
+  }
+  const base = `K ${killed.toLocaleString()} · E ${deployed.toLocaleString()} → ${plain.toFixed(2)}`;
+  values.textContent = n === null
+    ? `${base} (team size unknown for this game, so no normalised score)`
+    : `${base} · N ${n} → ${normalized.toFixed(2)}`;
+}
+
 function show(envelope) {
   current = envelope;
+  card.classList.remove('empty');
+  document.getElementById('inspect').disabled = false;
   document.getElementById('game-badge').textContent = envelope.report.game;
+  // Who submitted decides both totals below it, so the choice sits with them on the
+  // card rather than behind the inspector.
+  if (envelope.stats) {
+    renderSubmitterSelect(envelope.stats, envelope.submitter_index);
+  } else {
+    lockSubmitter(envelope.report.player || '—');
+  }
   document.getElementById('stat-killed').textContent =
     envelope.report.total_killed.toLocaleString();
   document.getElementById('stat-deployed').textContent =
     envelope.report.total_deployed.toLocaleString();
+  renderScores(envelope);
   fillModal(envelope);
 }
 
 let current = null;
 let currentObjectUrl = null;
 
+// The card is on the page from the start, so its shape is visible before anything is
+// read: an em dash in every slot, nothing clickable, no numbers to mistake for a result.
+function resetCard() {
+  current = null;
+  card.classList.add('empty');
+  document.getElementById('game-badge').textContent = 'Awaiting a battle';
+  ['stat-killed', 'stat-deployed', 'stat-score', 'stat-score-norm'].forEach((id) => {
+    document.getElementById(id).textContent = '—';
+  });
+  lockSubmitter('—');
+  document.getElementById('inspect').disabled = true;
+  // The definition is the rule, not a result: it reads the same before any battle has
+  // been submitted, so the button stays live and only the worked example waits.
+  document.getElementById('formula-values').textContent =
+    'K is your kills and E the enemy starting headcount, both read off the screenshot; '
+    + 'N is the number of players on your team in it.';
+}
+
+// A single dead option, so the row keeps its height and place when there is no table
+// to choose from — an empty card, or a game whose prompt reads no player names.
+function lockSubmitter(text) {
+  submitterSelect.innerHTML = '';
+  const option = document.createElement('option');
+  option.textContent = text;
+  submitterSelect.appendChild(option);
+  submitterSelect.disabled = true;
+  submitterApply.disabled = true;
+  submitterStatus.textContent = '';
+}
+
+resetCard();
+
 async function upload(file) {
   status.className = 'working';
   status.textContent = 'The scribes are counting the fallen… (this takes up to half a minute)';
-  card.hidden = true;
+  resetCard();
   drop.classList.add('busy');
 
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
@@ -271,7 +372,6 @@ async function upload(file) {
     status.className = '';
     status.textContent = '';
     show(envelope);
-    card.hidden = false;
   } catch (err) {
     status.className = 'error';
     status.textContent = 'The scribes could not read this battle: ' + err.message;

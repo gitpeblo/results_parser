@@ -34,10 +34,18 @@
 
   <div id="status" role="status"></div>
 
-  <div id="result-card" hidden>
+  <div id="result-card" class="empty">
     <a id="thumb" href="#" aria-label="Expand the submitted screenshot"><img alt="Submitted battle screenshot"></a>
     <div class="result-body">
       <span class="game-badge" id="game-badge"></span>
+      <div class="submitter" id="submitter-panel">
+        <label for="submitter-select">Submitter</label>
+        <div class="submitter-row">
+          <select id="submitter-select" disabled></select>
+          <button type="button" id="submitter-apply" disabled>Apply</button>
+        </div>
+        <span class="submitter-status" id="submitter-status" role="status"></span>
+      </div>
       <div class="stats">
         <div class="stat">
           <div class="num" id="stat-killed"></div>
@@ -47,8 +55,43 @@
           <div class="num" id="stat-deployed"></div>
           <div class="label">Enemies deployed</div>
         </div>
+        <div class="stat">
+          <div class="num" id="stat-score"></div>
+          <div class="label">K/E</div>
+        </div>
+        <div class="stat" id="stat-score-norm-box">
+          <div class="num" id="stat-score-norm"></div>
+          <div class="label">Score</div>
+        </div>
       </div>
-      <button type="button" class="inspect-btn" id="inspect">Full parsed record</button>
+      <div class="card-actions">
+        <button type="button" class="inspect-btn" id="inspect" disabled>Full parsed record</button>
+        <button type="button" class="inspect-btn ghost" id="formula-btn" aria-expanded="false"
+                aria-controls="formula-overlay">Score definition</button>
+      </div>
+
+      <div class="formula-overlay" id="formula-overlay" hidden role="dialog"
+           aria-label="Score definition">
+        <button type="button" class="formula-close" id="formula-close" aria-label="Close">&times;</button>
+        <p class="formula-intro">Use the fraction as the baseline:</p>
+        <div class="formula-line">
+          <span class="lhs">Score</span><span class="eq">=</span>
+          <span class="frac">
+            <span class="fnum">player kills</span>
+            <span class="fden">enemy starting headcount</span>
+          </span>
+        </div>
+        <p class="formula-intro">Then normalize for team size:</p>
+        <div class="formula-line boxed">
+          <span class="lhs">Score</span><span class="eq">=</span><span class="lhs">N ·</span>
+          <span class="frac">
+            <span class="fnum">K</span>
+            <span class="fden">E</span>
+          </span>
+        </div>
+        <p class="formula-note">where <b>N</b> is the number of players on your team.</p>
+        <p class="formula-values" id="formula-values"></p>
+      </div>
     </div>
   </div>
 
@@ -67,14 +110,6 @@
         <div class="group-head">
           <span class="name">Battle table</span>
           <span class="meta" id="meta-outcome"></span>
-        </div>
-        <div class="submitter">
-          <label for="submitter-select">Submitted player</label>
-          <div class="submitter-row">
-            <select id="submitter-select"></select>
-            <button type="button" id="submitter-apply" disabled>Apply</button>
-          </div>
-          <span class="submitter-status" id="submitter-status" role="status"></span>
         </div>
         <div class="table-wrap">
           <table id="stats-table"></table>
