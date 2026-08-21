@@ -506,3 +506,89 @@ pre {
   color: var(--faded); border-color: var(--line); cursor: default;
 }
 .inspect-btn:disabled:hover { background: none; border-color: var(--line); }
+
+/* ── Score distribution ─────────────────── */
+#distribution {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 1.2rem 1.4rem 1rem;
+  margin: 0 0 2.5rem;
+}
+.block-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.35rem; margin-bottom: 0.7rem;
+}
+.block-head .name {
+  font-family: Cinzel, serif; font-weight: 700;
+  font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--parchment);
+}
+.block-head .meta { font-size: 0.8rem; color: var(--faded); }
+
+/* The battle's standing against the others, above the plot that shows them. */
+#dist-z {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+#dist-z .z-label {
+  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--faded);
+}
+#dist-z .z-value {
+  font-family: Cinzel, serif; font-weight: 700; font-size: 1.15rem;
+  color: var(--brass); line-height: 1;
+}
+#dist-z .z-note { font-size: 0.78rem; color: var(--faded); font-variant-numeric: tabular-nums; }
+
+/* One control row above the plot it scopes. */
+.dist-controls {
+  display: flex; align-items: center; gap: 0.55rem;
+  margin-bottom: 0.5rem;
+}
+.dist-controls label {
+  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--faded);
+}
+.dist-controls input[type="range"] {
+  flex: 0 1 200px;
+  accent-color: var(--brass);
+  background: none;
+  cursor: pointer;
+}
+.dist-controls output {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem; color: var(--brass);
+  min-width: 1.5rem;
+}
+
+#dist-plot { position: relative; }
+#dist-plot[hidden] { display: none; }
+#dist-chart { width: 100%; height: auto; display: block; overflow: visible; }
+/* Chrome one step off the surface, hairline and solid — the data is the loud part. */
+#dist-chart .grid { stroke: var(--line); stroke-width: 1; }
+#dist-chart .tick {
+  fill: var(--faded); font-size: 14px; font-variant-numeric: tabular-nums;
+  font-family: "Alegreya Sans", system-ui, sans-serif;
+}
+#dist-chart .tick-y { text-anchor: end; }
+#dist-chart .tick-x { text-anchor: middle; }
+#dist-chart .marker { stroke: var(--parchment); stroke-width: 1; }
+#dist-chart .marker-label {
+  fill: var(--parchment); font-size: 14px; letter-spacing: 0.03em;
+  font-family: "Alegreya Sans", system-ui, sans-serif;
+}
+#dist-chart .hit { cursor: default; }
+#dist-chart .hit:focus-visible { outline: 1px solid var(--brass); }
+
+#dist-tooltip {
+  position: absolute; top: 0; transform: translateX(-50%);
+  background: var(--ink); border: 1px solid var(--line);
+  color: var(--parchment); font-size: 0.76rem;
+  padding: 0.15rem 0.45rem; white-space: nowrap; pointer-events: none;
+}
+#dist-tooltip[hidden] { display: none; }
+
+#dist-empty { color: var(--faded); font-size: 0.85rem; font-style: italic; }
+#dist-empty[hidden] { display: none; }

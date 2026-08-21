@@ -88,6 +88,46 @@ def init_db() -> None:
             )
 
 
+# Everything a record is, apart from which row it is and when it arrived: two rows
+# agreeing on all of these are the same battle read twice.
+IDENTITY_COLUMNS = (
+    "player",
+    "filename",
+    "game",
+    "kill_values",
+    "kill_rows",
+    "enemy_deployed_values",
+    "total_killed",
+    "total_deployed",
+    "stats",
+    "submitter_index",
+)
+
+# Keeps the highest id of each group, so the row just submitted is the survivor and
+# the id already handed to the page stays valid. Does not commit: the caller does,
+# which also lets a test run it inside a transaction and roll back.
+_DEDUPE = text(
+    "DELETE FROM analysis_results WHERE id IN ("
+    "  SELECT id FROM ("
+    "    SELECT id, ROW_NUMBER() OVER ("
+    f"      PARTITION BY {', '.join(IDENTITY_COLUMNS)}"
+    "      ORDER BY id DESC"
+    "    ) AS copy_number"
+    "    FROM analysis_results"
+    "  ) ranked"
+    "  WHERE copy_number > 1"
+    ")"
+)
+
+
+def remove_duplicates(session: Session) -> int:
+    """Delete every row that repeats another, ignoring id and created_at.
+
+    Returns how many were removed.
+    """
+    return session.execute(_DEDUPE).rowcount
+
+
 def get_session():
     with Session(get_engine()) as session:
         yield session

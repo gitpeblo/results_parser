@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import derive, ocr
-from .db import AnalysisResult, get_session, init_db
+from .db import AnalysisResult, get_session, init_db, remove_duplicates
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -73,6 +73,10 @@ async def analyze(file: UploadFile, session: Session = Depends(get_session)):
         submitter_index=result["submitter_index"],
     )
     session.add(record)
+    session.commit()
+    # The same screenshot read twice leaves two identical rows, which would count
+    # twice in the distribution. The newest survives, so this record's id stands.
+    remove_duplicates(session)
     session.commit()
     session.refresh(record)
     return record.to_dict()

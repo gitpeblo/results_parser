@@ -97,6 +97,30 @@
     </div>
   </div>
 
+  <section id="distribution">
+    <div class="block-head">
+      <span class="name">Score distribution</span>
+      <span class="meta" id="dist-meta">—</span>
+    </div>
+    <p id="dist-z">
+      <span class="z-label">z-score of this battle</span>
+      <span class="z-value" id="dist-z-value">—</span>
+      <span class="z-note" id="dist-z-note"></span>
+    </p>
+    <div class="dist-controls">
+      <label for="dist-bins">Bins</label>
+      <input type="range" id="dist-bins" min="4" max="30" step="1" value="10">
+      <output id="dist-bins-out" for="dist-bins">10</output>
+    </div>
+    <div id="dist-plot">
+      <svg id="dist-chart" viewBox="0 0 720 196" role="img" aria-labelledby="dist-title">
+        <title id="dist-title">Distribution of scores</title>
+      </svg>
+      <div id="dist-tooltip" hidden></div>
+    </div>
+    <p id="dist-empty">No battles recorded for this game yet.</p>
+  </section>
+
 </div>
 
 <div id="modal" hidden role="dialog" aria-modal="true" aria-label="Parsed record next to the screenshot">
