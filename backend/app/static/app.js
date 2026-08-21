@@ -1,4 +1,5 @@
 const drop = document.getElementById('drop');
+const fencing = document.getElementById('fencing');
 const fileInput = document.getElementById('file');
 const status = document.getElementById('status');
 const card = document.getElementById('result-card');
@@ -614,6 +615,7 @@ async function upload(file) {
   status.textContent = 'The scribes are counting the fallen… (this takes up to half a minute)';
   resetCard();
   drop.classList.add('busy');
+  fencing.hidden = false;
 
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl = URL.createObjectURL(file);
@@ -635,5 +637,6 @@ async function upload(file) {
     status.textContent = 'The scribes could not read this battle: ' + err.message;
   } finally {
     drop.classList.remove('busy');
+    fencing.hidden = true;
   }
 }

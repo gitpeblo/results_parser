@@ -109,7 +109,13 @@ h1 .blade { color: var(--brass); }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
 /* ── Status line ────────────────────────── */
-#status { margin: 1.2rem 0; min-height: 1.5rem; text-align: center; }
+/* The swords sit on the message's line, so nothing moves when they appear. */
+#status-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0.45rem;
+  margin: 1.2rem 0; min-height: 1.5rem;
+}
+#status { text-align: center; }
 #status.error { color: var(--blood); }
 #status.working { color: var(--faded); font-style: italic; }
 
@@ -328,6 +334,8 @@ pre {
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+  /* With the blades held still there is no clash to spark. */
+  #fencing .spark { display: none; }
 }
 
 /* Battle table — the transcription, laid out like the panel it was read from */
@@ -592,3 +600,45 @@ pre {
 
 #dist-empty { color: var(--faded); font-size: 0.85rem; font-style: italic; }
 #dist-empty[hidden] { display: none; }
+
+/* ── Fencing, while the screenshot is read ── */
+#fencing[hidden] { display: none; }
+/* Nudged onto the text's ink rather than its line box. A transform, so it cannot
+   affect layout. */
+#fencing { display: flex; flex: 0 0 auto; transform: translateY(-3px); }
+#fencing svg { width: 26px; height: 22px; overflow: visible; }
+#fencing .blade { fill: var(--parchment); }
+#fencing .guard {
+  stroke: var(--brass); stroke-width: 2.4; stroke-linecap: round;
+}
+#fencing .grip { stroke: var(--brass-dim); stroke-width: 2.6; stroke-linecap: round; }
+#fencing .pommel { fill: var(--brass); }
+/* Each blade pivots on its own pommel, the two out of phase, so they close and part. */
+#fencing .sword { transform-box: view-box; }
+#fencing .sword.left {
+  transform-origin: 14px 46px;
+  animation: fence-left 0.82s ease-in-out infinite;
+}
+#fencing .sword.right {
+  transform-origin: 50px 46px;
+  animation: fence-right 0.82s ease-in-out infinite;
+}
+@keyframes fence-left {
+  0%, 100% { transform: rotate(-15deg); }
+  50% { transform: rotate(9deg); }
+}
+@keyframes fence-right {
+  0%, 100% { transform: rotate(15deg); }
+  50% { transform: rotate(-9deg); }
+}
+/* The spark lands on the beat where the blades meet. */
+#fencing .spark {
+  transform-box: view-box; transform-origin: 32px 33px;
+  stroke: var(--brass); stroke-width: 1.2; stroke-linecap: round;
+  animation: clash 0.82s ease-out infinite;
+}
+@keyframes clash {
+  0%, 42% { opacity: 0; transform: scale(0.4); }
+  52% { opacity: 0.85; transform: scale(0.9); }
+  66%, 100% { opacity: 0; transform: scale(1.3); }
+}

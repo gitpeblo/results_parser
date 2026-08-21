@@ -32,7 +32,34 @@
   </div>
   <input type="file" id="file" accept="image/*" hidden>
 
-  <div id="status" role="status"></div>
+  <div id="status-row">
+    <div id="fencing" hidden aria-hidden="true">
+    <svg viewBox="11 12 42 36" fill="none">
+      <!-- Each sword is drawn once, pointing up from its pommel, then aimed by the
+           inner transform; the outer group is what the animation swings. The pommels
+           sit 36 apart with 38-long blades, so the blades cross well below their
+           points instead of meeting tip to tip. -->
+      <defs>
+        <g id="sword-shape">
+          <path class="blade" d="M-1.9 -8 L1.9 -8 L1.3 -31 L0 -38 L-1.3 -31 Z"/>
+          <path class="guard" d="M-4.8 -8 L4.8 -8"/>
+          <path class="grip" d="M0 -7.5 L0 -1.5"/>
+          <circle class="pommel" cx="0" cy="0" r="2"/>
+        </g>
+      </defs>
+      <g class="sword left"><g transform="translate(14 46) rotate(45)">
+        <use href="#sword-shape"/>
+      </g></g>
+      <g class="sword right"><g transform="translate(50 46) rotate(-45)">
+        <use href="#sword-shape"/>
+      </g></g>
+      <g class="spark">
+        <path d="M32 28 L32 38 M27 33 L37 33 M28.6 29.6 L35.4 36.4 M35.4 29.6 L28.6 36.4"/>
+      </g>
+    </svg>
+  </div>
+    <div id="status" role="status"></div>
+  </div>
 
   <div id="result-card" class="empty">
     <a id="thumb" href="#" aria-label="Expand the submitted screenshot"><img alt="Submitted battle screenshot"></a>
