@@ -311,9 +311,10 @@ function renderScores(envelope) {
     values.textContent = 'No enemy headcount was read, so there is nothing to divide by.';
     return;
   }
-  const base = `K ${killed.toLocaleString()} · E ${deployed.toLocaleString()} → ${plain.toFixed(2)}`;
-  const nNote = counted === null ? `N ${n} (assumed, no team read)` : `N ${n}`;
-  values.textContent = `${base} · ${nNote} → ${normalized.toFixed(2)}`;
+  const base = `K: ${killed.toLocaleString()} · E: ${deployed.toLocaleString()}`
+    + ` → K/E: ${plain.toFixed(2)}`;
+  const nNote = counted === null ? `N: ${n} (assumed, no team read)` : `N: ${n}`;
+  values.textContent = `${base} · ${nNote} → SCORE: ${normalized.toFixed(2)}`;
 }
 
 function show(envelope) {

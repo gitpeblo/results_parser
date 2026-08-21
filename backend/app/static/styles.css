@@ -426,13 +426,16 @@ pre {
 #result-card { position: relative; }
 .formula-overlay[hidden] { display: none; }
 .formula-overlay {
-  position: absolute; inset: 0;
-  background: rgba(18, 16, 13, 0.96);
+  /* Anchored to the card's top and sides but free at the bottom: the definition never
+     scrolls and is never clipped, and where it needs a few pixels more than the card
+     has, it takes them from the space below instead. */
+  position: absolute; top: 0; left: 0; right: 0;
+  min-height: 100%;
+  background: rgba(18, 16, 13, 0.97);
   border: 1px solid var(--brass-dim);
-  padding: 1.1rem 1.3rem;
+  padding: 0.85rem 1.1rem;
   display: flex; flex-direction: column; justify-content: center;
-  gap: 0.35rem;
-  overflow-y: auto;
+  gap: 0.1rem;
 }
 .formula-close {
   position: absolute; top: 0.3rem; right: 0.6rem;
@@ -440,31 +443,39 @@ pre {
   font-size: 1.4rem; line-height: 1; cursor: pointer;
 }
 .formula-close:hover, .formula-close:focus-visible { color: var(--brass); outline: none; }
-.formula-intro { color: var(--faded); font-size: 0.85rem; }
+.formula-intro { color: var(--faded); font-size: 0.76rem; }
 .formula-line {
   display: flex; align-items: center; justify-content: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   font-family: Cinzel, serif;
-  margin: 0.15rem auto 0.35rem;
+  font-size: 0.82rem;
+  margin: 0.05rem auto 0.25rem;
 }
-.formula-line .lhs { font-size: 0.95rem; }
+.formula-line .lhs { font-size: 0.86rem; }
 .formula-line .eq { color: var(--faded); }
 /* A stacked fraction, ruled like the one in the note it came from. */
 .frac { display: inline-flex; flex-direction: column; text-align: center; }
-.frac .fnum { padding: 0 0.4rem 0.1rem; }
-.frac .fden { border-top: 1px solid var(--parchment); padding: 0.1rem 0.4rem 0; }
+.frac .fnum { padding: 0 0.4rem 0.05rem; }
+.frac .fden { border-top: 1px solid var(--parchment); padding: 0.05rem 0.4rem 0; }
 .formula-line.boxed {
-  border: 1px solid var(--line); padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line); padding: 0.25rem 0.6rem;
   color: var(--brass);
 }
 .formula-line.boxed .frac .fden { border-top-color: var(--brass); }
-.formula-note { font-size: 0.85rem; color: var(--faded); }
+.formula-note { font-size: 0.76rem; color: var(--faded); line-height: 1.35; }
 .formula-note b { color: var(--parchment); font-weight: 700; }
+.formula-why {
+  font-size: 0.75rem;
+  color: var(--faded);
+  font-style: italic;
+  line-height: 1.35;
+}
 .formula-values {
-  font-size: 0.85rem; color: var(--parchment);
+  font-size: 0.76rem; color: var(--parchment);
   font-variant-numeric: tabular-nums;
   border-top: 1px solid var(--line);
-  padding-top: 0.45rem; margin-top: 0.2rem;
+  padding-top: 0.3rem; margin-top: 0.25rem;
+  line-height: 1.35;
 }
 
 /* Empty state — the card holds its shape before a battle has been read */
