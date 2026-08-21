@@ -38,45 +38,41 @@ Analyze this Warhammer 3 Total War battle-results screenshot.
 The screenshot may be in English, German, Italian, Spanish, or another language.
 Infer the language from the screenshot itself and identify fields by meaning, not by one specific word or translation.
 
-Return ONLY JSON matching the required schema.
+Return ONLY JSON matching this schema:
 
-TASK 1 — PLAYER KILLS
+{
+  "left_rows": [[...], ...],
+  "right_rows": [[...], ...],
+  "enemy_deployed_values": [...]
+}
 
-The submitted player's unit cards are ALWAYS on the LEFT side of the screenshot.
+TASK 1 — UNIT CARD KILLS, BOTH ARMIES
 
-For kill extraction:
+Both armies show unit cards: one army's cards are in the LEFT column, the other
+army's cards are in the RIGHT column. Each card carries a banner with a skull
+icon and a kill count. The banner colour varies between factions — identify the
+banner by the skull icon and its position at the bottom of the card, not by colour.
 
-- inspect ONLY unit cards on the LEFT side;
-- IGNORE ALL unit cards on the RIGHT side;
-- do not use right-side card values for any reason;
-- identify every visible player unit card on the LEFT;
-- inspect EVERY visible row of LEFT-side cards, including the first/top row;
-- scan each row from left to right;
-- extract exactly ONE kill value from each LEFT-side unit card;
-- preserve 0 and 1 values;
-- put all extracted values in kill_values.
+Transcribe EVERY kill count from BOTH columns, the left into "left_rows" and the
+right into "right_rows". Report both, so that neither gets mixed into the other.
 
-CRITICAL NUMERIC RULE:
-The kill field on a LEFT-side unit card is ALWAYS A NUMBER.
+- a row holds up to 5 card slots; emit all 5 entries for every row;
+- for a slot that holds a unit card, emit its kill count as an integer;
+- for a slot that is EMPTY (no unit card, just background), emit null.
+  The final row is usually partly empty — those slots are null, never a number;
+- one inner list per visible row of cards, in top-to-bottom order;
+- within each row, left-to-right order;
+- a card genuinely showing 0 contributes 0. Do not confuse 0 with null;
+- single-digit values are small on screen: read the glyph shape, do not default
+  to 0. A 4 has an open diagonal and a stem; a 0 is a closed loop.
 
-Therefore:
+Read only kill-banner numbers. Do NOT use:
 
-- if it looks like I, l, |, or another vertical glyph, interpret it as a digit according to context, most likely 1 or 7;
-- do not discard it as text;
-- do not omit that card;
-- every identified LEFT-side unit card must contribute exactly one integer to kill_values.
-
-ABSOLUTE EXCLUSION RULE:
-Any unit card located on the RIGHT side of the screenshot belongs to the enemy and MUST NOT be included in kill_values.
-
-Do NOT confuse kill values with:
-
-- unit size;
-- models remaining;
+- unit size or models remaining;
 - losses;
 - damage;
-- gold value;
-- experience;
+- gold value or experience;
+- health bars or ability icons;
 - tooltip statistics;
 - any unrelated UI number.
 
@@ -111,11 +107,11 @@ Do NOT use:
 
 FINAL VERIFICATION:
 
-1. kill_values must come EXCLUSIVELY from LEFT-side unit cards.
-2. No RIGHT-side unit-card value may appear in kill_values.
-3. Every relevant LEFT-side unit card must contribute exactly one integer.
-4. A card displaying 0 must produce 0.
-5. A card displaying 1, or a vertical glyph in the numeric kill field, must not be omitted.
+1. Every visible unit card in the LEFT column contributes exactly one entry to left_rows.
+2. Every visible unit card in the RIGHT column contributes exactly one entry to right_rows.
+3. No left-column value may appear in right_rows, and no right-column value in left_rows.
+4. An empty card slot is null, never 0.
+5. A card displaying 0 produces 0.
 6. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER center summary block.
 7. No deployed values from the TOP summary block may be included.
 8. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.

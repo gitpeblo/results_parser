@@ -9,7 +9,7 @@ from PIL import Image
 from .prompts import CLASSIFICATION_PROMPT, EXTRACTION_PROMPTS
 
 CLASSIFICATION_MODEL = "mistral-medium-2508"
-EXTRACTION_MODEL = "mistral-large-2512"
+EXTRACTION_MODEL = "mistral-medium-2604"
 
 
 class InvalidImageError(Exception):
@@ -94,6 +94,13 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
     )
     answer = json.loads(response.choices[0].message.content)
     kill_values = answer.get("kill_values")
+    if kill_values is None:
+        # Warhammer 3 reports both armies' cards as a grid, so that neither panel
+        # bleeds into the other. Empty card slots come back as null.
+        rows = answer.get("left_rows")
+        if not isinstance(rows, list):
+            raise ExtractionError(f"Model response missing expected fields: {answer}")
+        kill_values = [v for row in rows for v in row if v is not None]
     enemy_deployed_values = answer.get("enemy_deployed_values")
     if not isinstance(kill_values, list) or not isinstance(enemy_deployed_values, list):
         raise ExtractionError(f"Model response missing expected fields: {answer}")
