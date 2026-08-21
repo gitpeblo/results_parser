@@ -41,10 +41,17 @@ Infer the language from the screenshot itself and identify fields by meaning, no
 Return ONLY JSON matching this schema:
 
 {
-  "player": "(Arm)_SirPrize",
   "left_rows": [[...], ...],
   "right_rows": [[...], ...],
-  "enemy_deployed_values": [...]
+  "rows": [
+    {
+      "team": 1,
+      "player": "(Arm)_Katragon",
+      "men_deployed": 930,
+      "men_lost": 908,
+      "men_remaining": 22
+    }
+  ]
 }
 
 TASK 1 — UNIT CARD KILLS, BOTH ARMIES
@@ -83,45 +90,41 @@ Read only kill-banner numbers. Do NOT use:
 - tooltip statistics, or any number inside a help pop-up such as a loyalty value;
 - any unrelated UI number.
 
-TASK 2 — ENEMY DEPLOYED / INITIAL STRENGTH
+TASK 2 — THE COMMANDER BLOCKS
 
-The enemy army is ALWAYS represented by the LOWER of the two
-army-summary tables/blocks in the CENTER of the screenshot.
+In the CENTER of the screenshot are army-summary blocks, stacked vertically. Each block
+is one TEAM, and each ROW inside a block is one commander: a name, then that
+commander's deployed strength, losses and survivors.
 
-There are two vertically stacked army-summary blocks:
+A battle can be one-against-one, in which case each block holds a single row, or
+two-against-two or larger, in which case a block holds one row per allied commander.
 
-- TOP block = player's/friendly team
-- BOTTOM block = enemy team
+Transcribe EVERY row of EVERY block into "rows":
 
-For deployed strength:
+- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a block
+  that block's number as "team";
+- count the blocks before reading them; do not assume there are two;
+- emit the rows in the order they appear on screen, top block first, and top row first
+  within a block;
+- "player": the commander name as written, verbatim, including any clan tag,
+  punctuation, digits or symbols. Never substitute the faction name or the character
+  name from the side panels;
+- "men_deployed": that row's deployed / placed / initial / starting strength;
+- "men_lost": that row's losses / casualties;
+- "men_remaining": that row's survivors / remaining troops;
+- identify the columns by meaning, from the block's own header row and the screenshot
+  language. Equivalent labels include deployed / aufgestellt / fielded / initial,
+  losses / verluste / casualties, and remaining / verbleibend / surviving;
+- if a numeric cell is absent or unreadable, emit null. Never substitute 0;
+- team numbers describe POSITION ONLY. No block is "friendly" and no block is
+  "enemy" — that is decided later, outside this transcription.
 
-- IGNORE THE TOP BLOCK ENTIRELY;
-- look ONLY at the BOTTOM center summary block;
-- identify the column whose meaning is deployed / initial / starting army strength;
-- infer the correct column from the screenshot language and table structure;
-- examples of equivalent meanings include "deployed", "initial", "starting", "fielded", or their translations;
-- extract every value from that deployed/initial-strength column;
-- put those values in enemy_deployed_values.
+Do NOT report in "rows":
 
-Do NOT use:
-
-- values from the top summary block;
-- losses;
-- survivors / remaining troops;
 - unit-card values;
-- tooltip values;
-- any statistic other than deployed/initial army strength.
-
-TASK 3 — THE SUBMITTING PLAYER
-
-The submitting player is ALWAYS the TOP summary block, whose army is the one with the
-unit cards in the LEFT column.
-
-- read the player or lord NAME in that TOP block;
-- transcribe it verbatim, including any clan tag, punctuation, digits or symbols;
-- put it in "player";
-- if that block shows no readable name, "player" is null. Never substitute the
-  faction name, the lord's character name from the side panels, or the enemy's name.
+- tooltip or pop-up values, including a hovered unit's kills or damage;
+- the faction or lord names in the flanking side panels;
+- any unrelated UI number.
 
 FINAL VERIFICATION:
 
@@ -132,10 +135,11 @@ FINAL VERIFICATION:
 5. A card displaying 0 produces 0.
 6. left_rows and right_rows each hold exactly as many rows as that column has card-bearing rows — no trailing row, no all-null row.
 7. In each grid, no value may follow an empty slot.
-8. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER center summary block.
-9. No deployed values from the TOP summary block may be included.
-10. "player" is the name in the TOP summary block, never the lower block's and never a faction name.
-11. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+8. Every commander row visible in every center block appears exactly once in "rows".
+9. Team numbers start at 1 for the top block and increase downward with no gaps.
+10. A block holding two commanders yields two rows on the same team, not one row or two teams.
+11. No card value, and no tooltip value, appears in "rows".
+12. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
 
 Return JSON only.
 """
@@ -372,7 +376,11 @@ Return JSON only.
 
 # Games whose extraction prompt returns the whole results table rather than a
 # ready-made report. Their report is derived from that transcription in derive.py.
-STATS_GAMES = {"Medieval 2 Total War", "Napoleon Total War"}
+STATS_GAMES = {
+    "Medieval 2 Total War",
+    "Napoleon Total War",
+    "Warhammer 3 Total War",
+}
 
 EXTRACTION_PROMPTS = {
     "Warhammer 3 Total War": PROMPT_WARHAMMER3,

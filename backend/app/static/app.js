@@ -323,7 +323,7 @@ function show(envelope) {
   document.getElementById('game-badge').textContent = envelope.report.game;
   // Who submitted decides both totals below it, so the choice sits with them on the
   // card rather than behind the inspector.
-  if (envelope.stats) {
+  if (envelope.stats && envelope.submitter_selectable) {
     renderSubmitterSelect(envelope.stats, envelope.submitter_index);
   } else {
     lockSubmitter(envelope.report.player || '—');

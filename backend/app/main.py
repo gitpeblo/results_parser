@@ -100,6 +100,14 @@ def set_submitter(
                 "so its report cannot be re-derived."
             ),
         )
+    if record.game not in derive.SELECTABLE_SUBMITTER:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"{record.game} always reports the submitting player's own army, "
+                "so its submitter cannot be changed."
+            ),
+        )
     try:
         report = derive.report_from_stats(record.stats, submitter_index)
     except ValueError as exc:

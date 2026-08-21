@@ -23,8 +23,25 @@ INT_FIELDS = (
 )
 
 
-def report_from_stats(stats: dict, submitter_index: int) -> dict:
+# Games whose table reports kills per player, so a different submitter means a
+# different kill total and the page can offer the choice. Warhammer is absent: its
+# kills come from one army's unit cards, and its panel always shows the submitting
+# player's army on the same side, so there is nothing to choose.
+SELECTABLE_SUBMITTER = {"Medieval 2 Total War", "Napoleon Total War"}
+
+
+def report_from_stats(
+    stats: dict,
+    submitter_index: int,
+    kill_values: list | None = None,
+    kill_rows: list | None = None,
+) -> dict:
     """Build the report fields from a stats transcription and a chosen submitter.
+
+    kill_values and kill_rows are for the games that report kills on unit cards
+    instead of in the table: pass the card grid and its flattened values, and they
+    stand in for the submitter's kills column. Left out, the kills come from the
+    submitter's own row.
 
     Raises ValueError when the table is empty, when submitter_index falls outside
     it, or when a row carries no team number — all three make the enemy set
@@ -49,8 +66,9 @@ def report_from_stats(stats: dict, submitter_index: int) -> dict:
 
     # An unreadable cell is dropped rather than counted as 0: the report's lists are
     # integer lists, and stats is where a gap should stay visible.
-    killed = submitter.get("enemies_killed")
-    kill_values = [] if killed is None else [killed]
+    if kill_values is None:
+        killed = submitter.get("enemies_killed")
+        kill_values = [] if killed is None else [killed]
     enemy_deployed_values = [
         row["men_deployed"] for row in enemies if row.get("men_deployed") is not None
     ]
@@ -58,8 +76,9 @@ def report_from_stats(stats: dict, submitter_index: int) -> dict:
     return {
         "player": submitter.get("player") or "",
         "kill_values": kill_values,
-        # Only Warhammer 3 reports kills as a card grid; a table has no grid to keep.
-        "kill_rows": None,
+        # The card grid as the model read it, kept so the page can lay the kills out in
+        # the screenshot's own rows. None for the games that report kills in a column.
+        "kill_rows": kill_rows,
         "enemy_deployed_values": enemy_deployed_values,
         "total_killed": sum(kill_values),
         "total_deployed": sum(enemy_deployed_values),

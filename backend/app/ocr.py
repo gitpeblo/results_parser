@@ -179,7 +179,16 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
     )
     answer = json.loads(response.choices[0].message.content)
     if game in STATS_GAMES:
-        return {"stats": stats_from_answer(answer)}
+        extracted = {"stats": stats_from_answer(answer)}
+        # Warhammer transcribes a table AND both card grids, because its kills are on
+        # the cards rather than in the table.
+        rows = answer.get("left_rows")
+        if isinstance(rows, list):
+            extracted["kill_rows"] = rows
+            extracted["kill_values"] = [
+                int(v) for row in rows for v in row if v is not None
+            ]
+        return extracted
     kill_values = answer.get("kill_values")
     # Passed straight through to the page, which lays the kills back out in the
     # screenshot's own rows. None for games that report kills as a flat list.
@@ -224,7 +233,12 @@ def parse_image(data: bytes) -> dict:
     if stats is not None:
         submitter_index = 0
         try:
-            report = derive.report_from_stats(stats, submitter_index)
+            report = derive.report_from_stats(
+                stats,
+                submitter_index,
+                kill_values=extracted.get("kill_values"),
+                kill_rows=extracted.get("kill_rows"),
+            )
         except ValueError as exc:
             # An unusable table is an extraction failure, not a server fault.
             raise ExtractionError(f"Could not derive a report: {exc}") from exc

@@ -5,6 +5,8 @@ from sqlalchemy import DateTime, Integer, Text, create_engine, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
+from . import derive
+
 
 class Base(DeclarativeBase):
     pass
@@ -39,6 +41,9 @@ class AnalysisResult(Base):
         return {
             "stats": self.stats,
             "submitter_index": self.submitter_index,
+            # Whether a different row may be chosen: false where the game fixes who
+            # submitted, so the page shows a name instead of a dropdown.
+            "submitter_selectable": self.game in derive.SELECTABLE_SUBMITTER,
             "report": {
                 "id": self.id,
                 "created_at": self.created_at.isoformat(),

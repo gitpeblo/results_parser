@@ -157,3 +157,51 @@ def test_ratings_are_never_mistaken_for_deployed_strength():
     assert report["enemy_deployed_values"] == [2204, 2044]
     assert report["total_deployed"] == 4248
     assert 27605 not in report["enemy_deployed_values"]
+
+
+# Warhammer's table names the commanders and their strengths but has no kills column:
+# kills live on the unit cards, one grid per army.
+WARHAMMER_2V2 = {
+    "outcome": None,
+    "rows": [
+        {"team": 1, "player": "(Arm)_Katragon", "men_deployed": 930, "men_lost": 908,
+         "men_remaining": 22, "enemies_killed": None, "prisoners": None,
+         "skill_rating": None, "rating_change": None},
+        {"team": 1, "player": "NOK", "men_deployed": 1346, "men_lost": 1337,
+         "men_remaining": 9, "enemies_killed": None, "prisoners": None,
+         "skill_rating": None, "rating_change": None},
+        {"team": 2, "player": "Gottfgf", "men_deployed": 1633, "men_lost": 763,
+         "men_remaining": 870, "enemies_killed": None, "prisoners": None,
+         "skill_rating": None, "rating_change": None},
+        {"team": 2, "player": "goa85", "men_deployed": 1189, "men_lost": 829,
+         "men_remaining": 360, "enemies_killed": None, "prisoners": None,
+         "skill_rating": None, "rating_change": None},
+    ],
+}
+
+CARD_GRID = [[20, 4, 2, 0, 1], [239, 170, 35, 27, 25], [0, 13, None, None, None]]
+CARD_KILLS = [20, 4, 2, 0, 1, 239, 170, 35, 27, 25, 0, 13]
+
+
+def test_card_kills_stand_in_for_a_missing_kills_column():
+    report = report_from_stats(WARHAMMER_2V2, 0, kill_values=CARD_KILLS, kill_rows=CARD_GRID)
+    assert report["player"] == "(Arm)_Katragon"
+    assert report["kill_values"] == CARD_KILLS
+    assert report["total_killed"] == 536
+    assert report["kill_rows"] == CARD_GRID
+    # Both enemy commanders count, which is the whole point of reading the 2v2 table.
+    assert report["enemy_deployed_values"] == [1633, 1189]
+    assert report["total_deployed"] == 2822
+
+
+def test_an_ally_never_lands_in_the_enemy_set_in_a_2v2():
+    report = report_from_stats(WARHAMMER_2V2, 0, kill_values=CARD_KILLS)
+    assert 1346 not in report["enemy_deployed_values"]
+    assert report["kill_rows"] is None
+
+
+def test_without_card_kills_a_kill_less_table_yields_no_kills():
+    report = report_from_stats(WARHAMMER_2V2, 0)
+    assert report["kill_values"] == []
+    assert report["total_killed"] == 0
+    assert report["total_deployed"] == 2822
