@@ -60,6 +60,12 @@ right into "right_rows". Report both, so that neither gets mixed into the other.
 - for a slot that holds a unit card, emit its kill count as an integer;
 - for a slot that is EMPTY (no unit card, just background), emit null.
   The final row is usually partly empty — those slots are null, never a number;
+- cards are packed with NO gaps: they fill a row left-to-right, then continue on
+  the next row. The only empty slots are the ones AFTER the last card, so once a
+  slot is null, every slot after it is null too;
+- count the rows that hold at least one card BEFORE transcribing, then emit
+  exactly that many inner lists. Never emit a row that follows the last
+  card-bearing row, and never emit a row whose entries are all null;
 - one inner list per visible row of cards, in top-to-bottom order;
 - within each row, left-to-right order;
 - a card genuinely showing 0 contributes 0. Do not confuse 0 with null;
@@ -72,8 +78,8 @@ Read only kill-banner numbers. Do NOT use:
 - losses;
 - damage;
 - gold value or experience;
-- health bars or ability icons;
-- tooltip statistics;
+- health bars, or the ability and spell icons in the arc BELOW the kill banner;
+- tooltip statistics, or any number inside a help pop-up such as a loyalty value;
 - any unrelated UI number.
 
 TASK 2 — ENEMY DEPLOYED / INITIAL STRENGTH
@@ -112,9 +118,11 @@ FINAL VERIFICATION:
 3. No left-column value may appear in right_rows, and no right-column value in left_rows.
 4. An empty card slot is null, never 0.
 5. A card displaying 0 produces 0.
-6. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER center summary block.
-7. No deployed values from the TOP summary block may be included.
-8. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+6. left_rows and right_rows each hold exactly as many rows as that column has card-bearing rows — no trailing row, no all-null row.
+7. In each grid, no value may follow an empty slot.
+8. enemy_deployed_values must contain ONLY deployed/initial-strength values from the LOWER center summary block.
+9. No deployed values from the TOP summary block may be included.
+10. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
 
 Return JSON only.
 """

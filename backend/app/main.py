@@ -37,7 +37,7 @@ def index():
 async def analyze(file: UploadFile, session: Session = Depends(get_session)):
     data = await file.read()
     try:
-        result = ocr.analyze_image(data)
+        result = ocr.parse_image(data)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except ocr.InvalidImageError as exc:
@@ -50,6 +50,7 @@ async def analyze(file: UploadFile, session: Session = Depends(get_session)):
         filename=file.filename or "",
         game=result["game"],
         kill_values=result["kill_values"],
+        kill_rows=result["kill_rows"],
         enemy_deployed_values=result["enemy_deployed_values"],
         total_killed=result["total_killed"],
         total_deployed=result["total_deployed"],
