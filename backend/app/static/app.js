@@ -12,6 +12,7 @@ const formulaBtn = document.getElementById('formula-btn');
 const formulaOverlay = document.getElementById('formula-overlay');
 const statsTable = document.getElementById('stats-table');
 const submitterSelect = document.getElementById('submitter-select');
+const submitterName = document.getElementById('submitter-name');
 const submitterApply = document.getElementById('submitter-apply');
 const submitterStatus = document.getElementById('submitter-status');
 
@@ -207,6 +208,8 @@ function renderStatsTable(stats, submitterIndex) {
 }
 
 function renderSubmitterSelect(stats, submitterIndex) {
+  submitterName.hidden = true;
+  submitterSelect.hidden = false;
   submitterSelect.innerHTML = '';
   stats.rows.forEach((row, i) => {
     const option = document.createElement('option');
@@ -354,14 +357,14 @@ function resetCard() {
     + 'N is the number of players on your team in it.';
 }
 
-// A single dead option, so the row keeps its height and place when there is no table
-// to choose from — an empty card, or a game whose prompt reads no player names.
+// Where there is nothing to choose — an empty card, or Warhammer, whose panel always
+// puts the submitting player on the same side — the row shows the name as plain text
+// rather than a dropdown that cannot drop. The row keeps its place either way.
 function lockSubmitter(text) {
+  submitterSelect.hidden = true;
   submitterSelect.innerHTML = '';
-  const option = document.createElement('option');
-  option.textContent = text;
-  submitterSelect.appendChild(option);
-  submitterSelect.disabled = true;
+  submitterName.hidden = false;
+  submitterName.textContent = text;
   submitterApply.disabled = true;
   submitterStatus.textContent = '';
 }

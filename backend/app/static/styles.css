@@ -364,7 +364,21 @@ pre {
 .submitter button:hover:not(:disabled), .submitter button:focus-visible:not(:disabled) {
   background: var(--panel-2); border-color: var(--brass); outline: none;
 }
-.submitter button:disabled { color: var(--faded); border-color: var(--line); cursor: default; }
+.submitter button:disabled {
+  color: var(--faded); border-color: var(--line);
+  opacity: 0.4; cursor: default;
+}
+/* The submitter as a plain value, sized like the select it stands in for. */
+.submitter-name {
+  flex: 1; min-width: 0;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid transparent;
+  font-size: 0.85rem;
+  color: var(--parchment);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.submitter-name[hidden] { display: none; }
+#result-card.empty .submitter-name { color: var(--faded); }
 .submitter-status { display: block; min-height: 1.1rem; font-size: 0.78rem; color: var(--faded); }
 .submitter-status.working { font-style: italic; }
 .submitter-status.error { color: var(--blood); font-style: normal; }
