@@ -88,12 +88,15 @@ def _rows_from_blocks(panel: dict) -> list[dict]:
     return rows
 
 
-# One adapter per game, because a panel's shape is that panel's own. The two here
-# stack their rows in blocks; the games whose panels group differently — Rome under
-# word headings, Napoleon under a gutter marker — join this map with their own.
+# One adapter per game, because a panel's shape is that panel's own. These three stack
+# their rows in blocks and so share an adapter, though not a renderer: Medieval 2
+# divides one frame with a bare rule where the other two draw separate blocks. The
+# games that group differently — Rome under word headings, Napoleon under a gutter
+# marker — join this map with their own.
 _ADAPTERS = {
     "Warhammer 3 Total War": _rows_from_blocks,
     "Attila Total War": _rows_from_blocks,
+    "Medieval 2 Total War": _rows_from_blocks,
 }
 
 

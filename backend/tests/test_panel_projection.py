@@ -150,7 +150,7 @@ def test_a_panel_whose_blocks_hold_nothing_is_refused():
 
 def test_a_game_with_no_adapter_is_refused():
     with pytest.raises(ValueError):
-        rows_from_panel("Medieval 2 Total War", WH3_9)
+        rows_from_panel("Napoleon Total War", WH3_9)
 
 
 def test_a_panel_with_no_left_grid_yields_no_kills():
@@ -164,8 +164,11 @@ from app.ocr import ExtractionError, panel_result  # noqa: E402
 from app.prompts import EXTRACTION_PROMPTS, PANEL_GAMES, STATS_GAMES  # noqa: E402
 
 
-def test_the_two_card_games_are_the_ones_read_as_panels():
-    assert PANEL_GAMES == {WARHAMMER, ATTILA}
+def test_every_game_with_an_adapter_is_read_as_a_panel():
+    """The two lists are one fact stated twice, so they cannot drift apart."""
+    from app.derive import _ADAPTERS
+
+    assert PANEL_GAMES == set(_ADAPTERS)
 
 
 def test_a_game_is_read_as_a_table_or_as_a_panel_but_never_both():
@@ -187,3 +190,89 @@ def test_a_panel_shaped_wrong_for_its_game_is_an_extraction_failure():
     """A twin drawn from a misread structure is worse than a refused upload."""
     with pytest.raises(ExtractionError):
         panel_result(WARHAMMER, {"rows": [{"player": "nobody"}]})
+
+
+# ── Medieval 2: one frame, blocks split by a bare rule ────────────────────────
+
+MEDIEVAL2 = "Medieval 2 Total War"
+
+# M2TW_1, the 4v4 whose rows test_derive.py already reckons over as TWO_TEAMS. The
+# projection of this panel must equal those rows exactly, which is what makes the twin
+# a change of shape and not a change of number.
+M2TW_1 = {
+    "title": "Battle Results",
+    "verdict": "Clear Defeat",
+    "columns": [
+        {"label": None, "field": "player"},
+        {"label": "Men Deployed", "field": "men_deployed"},
+        {"label": "Men Lost", "field": "men_lost"},
+        {"label": "Men Remaining", "field": "men_remaining"},
+        {"label": "Enemies Killed", "field": "enemies_killed", "bracketed": "prisoners"},
+    ],
+    "blocks": [
+        {"rows": [
+            {"player": "(Arm)_Pdawg", "men_deployed": 905, "men_lost": 863,
+             "men_remaining": 42, "enemies_killed": 982, "prisoners": 180},
+            {"player": "alishamsya725", "men_deployed": 833, "men_lost": 766,
+             "men_remaining": 67, "enemies_killed": 357, "prisoners": 47},
+            {"player": "titansteen196", "men_deployed": 905, "men_lost": 847,
+             "men_remaining": 58, "enemies_killed": 403, "prisoners": 228},
+            {"player": "Burak Khan", "men_deployed": 813, "men_lost": 733,
+             "men_remaining": 80, "enemies_killed": 432, "prisoners": 32},
+        ]},
+        {"rows": [
+            {"player": "Mitsubishi lung cancer for 3$", "men_deployed": 809,
+             "men_lost": 372, "men_remaining": 437, "enemies_killed": 943,
+             "prisoners": 140},
+            {"player": "Nikolay777", "men_deployed": 801, "men_lost": 447,
+             "men_remaining": 354, "enemies_killed": 345, "prisoners": 149},
+            {"player": "(Arm)_tigersharkwoo", "men_deployed": 969, "men_lost": 839,
+             "men_remaining": 130, "enemies_killed": 635, "prisoners": 52},
+            {"player": "Skolotoi", "men_deployed": 873, "men_lost": 710,
+             "men_remaining": 163, "enemies_killed": 691, "prisoners": 228},
+        ]},
+    ],
+}
+
+
+def test_medieval2_projects_to_what_the_old_flat_prompt_produced():
+    """The fidelity claim, stated exactly: shaping M2TW_1's answer the old way and
+    projecting the new panel yield the same rows, field for field."""
+    from app.ocr import stats_from_answer
+
+    flat = {"outcome": "Clear Defeat", "rows": [
+        {**row, "team": team}
+        for team, block in enumerate(M2TW_1["blocks"], start=1)
+        for row in block["rows"]
+    ]}
+    assert rows_from_panel(MEDIEVAL2, M2TW_1) == stats_from_answer(flat)["rows"]
+
+
+def test_medieval2_projects_the_rows_derive_already_reckons_over():
+    """The same rows test_derive.py runs its whole reckoning over, read off M2TW_1."""
+    from tests.test_derive import TWO_TEAMS
+
+    projected = rows_from_panel(MEDIEVAL2, M2TW_1)
+    assert len(projected) == len(TWO_TEAMS["rows"])
+    for got, want in zip(projected, TWO_TEAMS["rows"]):
+        # The fixture is shorthand: it names the seven columns this panel shows and
+        # leaves out the rating pair, which Medieval 2 has no column for.
+        assert {k: got[k] for k in want} == want
+        assert got["skill_rating"] is None and got["rating_change"] is None
+
+
+def test_medieval2_carries_its_verdict_and_has_no_clock():
+    stats = stats_from_panel(MEDIEVAL2, M2TW_1)
+    assert stats["outcome"] == "Clear Defeat"
+    assert stats["duration"] is None
+
+
+def test_medieval2_kills_come_from_the_submitters_own_row():
+    """No unit cards on this panel, so card_kills finds nothing and derive falls back
+    to the kills column — which is where Medieval 2 has always read them."""
+    assert card_kills(M2TW_1) == (None, None)
+    stats = stats_from_panel(MEDIEVAL2, M2TW_1)
+    report = report_from_stats(stats, 0)
+    assert report["player"] == "(Arm)_Pdawg"
+    assert report["total_killed"] == 982
+    assert report["total_deployed"] == 3452

@@ -736,3 +736,10 @@ pre {
 .twin-verdict { font: 600 14px/1.3 'Barlow Condensed', sans-serif;
   letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
 .twin-duration { font: 400 11px/1.4 'JetBrains Mono', monospace; opacity: .6; }
+/* One frame, blocks divided in place — Medieval 2's shape, and the one Rome and
+   Napoleon will take. The header is drawn once for the whole table, not per block. */
+.twin-single .twin-block { margin-bottom: 0; }
+.twin-title { font: 600 12px/1.6 'Barlow Condensed', sans-serif;
+  letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+/* The bare rule that is the whole of Medieval 2's team division. */
+.twin-rule { border-top: 1px solid var(--line); margin: 8px 0; }

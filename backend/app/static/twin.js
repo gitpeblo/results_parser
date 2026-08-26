@@ -7,15 +7,27 @@
 //
 // Geometry, not skin: the panel's arrangement in Armata's own type and colour.
 
-// One descriptor per game read as a panel. Three-region panels put a card grid either
-// side of the blocks; the games whose panels are one frame join with their own.
+// One descriptor per game read as a panel. A three-region panel puts a card grid
+// either side of its blocks; a single-frame panel is one table whose blocks are
+// divided in place.
 const TWIN_LAYOUTS = {
   'Warhammer 3 Total War': { regions: 'three', lord: true, verdict: false },
   'Attila Total War': { regions: 'three', lord: false, verdict: true },
+  // Medieval 2 heads the panel with its verdict and captions the table beneath it,
+  // then divides the blocks with a bare rule — no heading, no emblem, no mark.
+  'Medieval 2 Total War': { regions: 'single', verdict: true, title: true },
 };
 
 function twinSupports(game) {
   return Object.prototype.hasOwnProperty.call(TWIN_LAYOUTS, game);
+}
+
+// Whether this game's twin needs the whole width. A three-region panel does — its
+// grids sit either side of the blocks — so the page stacks the screenshot above it
+// rather than beside it. A single-frame panel is happy in a column.
+function twinIsWide(game) {
+  const layout = TWIN_LAYOUTS[game];
+  return Boolean(layout) && layout.regions === 'three';
 }
 
 // Digits exactly as the panel prints them. fmtInt would group the thousands, and the
@@ -92,12 +104,16 @@ function twinSide(side, layout, className) {
 // Warhammer says who won with these alone — its panel carries no verdict text.
 const MARKS = { victor: '◈ victor', defeated: '◇ defeated' };
 
-function twinBlock(block, columns) {
+function twinBlock(block, columns, options = {}) {
   const box = el('div', 'twin-block');
+  // A panel that repeats its header above every block gets one each; a panel that
+  // heads the whole table once gets it once, from the caller.
+  if (options.rule) box.appendChild(el('div', 'twin-rule'));
   if (block.mark) {
     box.appendChild(el('div', 'twin-mark', MARKS[block.mark] || block.mark));
   }
-  box.appendChild(twinHeader(columns));
+  if (block.label) box.appendChild(el('div', 'twin-mark', block.label));
+  if (!options.sharedHeader) box.appendChild(twinHeader(columns));
   (block.rows || []).forEach((row) => box.appendChild(twinRow(row, columns)));
   return box;
 }
@@ -120,13 +136,40 @@ function twinCentre(panel, layout) {
   return centre;
 }
 
-function renderTwin(game, panel, mount) {
-  mount.innerHTML = '';
-  const layout = TWIN_LAYOUTS[game];
-  if (!layout || !panel) return;
+// One frame, one header, blocks divided in place by a rule — the shape of a panel
+// that never leaves its table. Medieval 2 today; Rome and Napoleon will differ only
+// in what divides the blocks.
+function twinSingle(panel, layout) {
+  const frame = el('div', 'twin twin-single');
+  if (layout.verdict && panel.verdict) {
+    frame.appendChild(el('div', 'twin-verdict', panel.verdict));
+  }
+  if (layout.title && panel.title) {
+    frame.appendChild(el('div', 'twin-title', panel.title));
+  }
+  const columns = Array.isArray(panel.columns) ? panel.columns : [];
+  frame.style.setProperty('--numcols', Math.max(columns.length - 1, 1));
+  frame.appendChild(twinHeader(columns));
+  (panel.blocks || []).forEach((block, i) => {
+    frame.appendChild(twinBlock(block, columns, { sharedHeader: true, rule: i > 0 }));
+  });
+  if (panel.duration) frame.appendChild(el('div', 'twin-duration', panel.duration));
+  return frame;
+}
+
+function twinThree(panel, layout) {
   const box = el('div', 'twin twin-three');
   box.appendChild(twinSide(panel.left, layout, 'twin-left'));
   box.appendChild(twinCentre(panel, layout));
   box.appendChild(twinSide(panel.right, layout, 'twin-right'));
-  mount.appendChild(box);
+  return box;
+}
+
+function renderTwin(game, panel, mount) {
+  mount.innerHTML = '';
+  const layout = TWIN_LAYOUTS[game];
+  if (!layout || !panel) return;
+  mount.appendChild(layout.regions === 'three'
+    ? twinThree(panel, layout)
+    : twinSingle(panel, layout));
 }
