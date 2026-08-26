@@ -480,17 +480,57 @@ function stopProgress() {
 }
 
 
+// Back to the state the page opens in: the crossed swords in the frame, dashes in
+// every slot, nothing clickable, and no numbers left over from the battle before to
+// be mistaken for this one's.
+function clearResult() {
+  current = null;
+  pendingIndex = null;
+  lastReadSeconds = null;
+
+  if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+  currentObjectUrl = null;
+  thumb.classList.add('empty');
+  thumbImg.removeAttribute('src');
+  modalImg.removeAttribute('src');
+
+  parseMeta.textContent = 'nothing read yet';
+  markGame(null);
+
+  twinMount.hidden = true;
+  twinMount.innerHTML = '';
+  legacyTable.hidden = true;
+  legacyRows.innerHTML = '';
+  pickerRows.innerHTML = '';
+
+  document.getElementById('panel-json-block').hidden = true;
+  document.getElementById('stats-json-block').hidden = true;
+  document.getElementById('report-json').textContent = '';
+
+  ['stat-killed', 'stat-deployed', 'stat-ke', 'stat-score']
+    .forEach((id) => { document.getElementById(id).textContent = '—'; });
+  document.getElementById('formula-terms').textContent = 'K — · E — · K/E — · N —';
+  document.getElementById('formula-score').textContent = 'Score —';
+
+  inspectBtn.disabled = true;
+  changeBtn.disabled = true;
+  changeBtn.className = 'gtab';
+  submitterStatus.textContent = '';
+  submitterStatus.className = 'submitter-status';
+  rankLine.textContent = 'no battle to rank yet';
+}
+
 async function upload(file) {
   statusLine.className = '';
   statusLine.textContent = '';
   drop.classList.add('busy');
   startProgress();
 
-  if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
-  currentObjectUrl = URL.createObjectURL(file);
-  thumbImg.src = currentObjectUrl;
-  modalImg.src = currentObjectUrl;
-  thumb.classList.remove('empty');
+  // The battle on the card is not this file's, so it goes before the read starts
+  // rather than after it finishes: the frame shows the swords for as long as there
+  // is nothing to show, and never one battle's screenshot beside another's numbers.
+  clearResult();
+  const objectUrl = URL.createObjectURL(file);
 
   const form = new FormData();
   form.append('file', file);
@@ -502,8 +542,15 @@ async function upload(file) {
     lastReadSeconds = (performance.now() - started) / 1000;
     statusLine.className = '';
     statusLine.textContent = '';
+    // The screenshot appears with the numbers read off it, not before them.
+    currentObjectUrl = objectUrl;
+    thumbImg.src = objectUrl;
+    modalImg.src = objectUrl;
+    thumb.classList.remove('empty');
     show(envelope);
   } catch (err) {
+    // Nothing was read, so there is nothing to show: the frame keeps its swords.
+    URL.revokeObjectURL(objectUrl);
     statusLine.className = 'error';
     statusLine.textContent = `The scribes could not read this battle: ${err.message}`;
   } finally {
@@ -512,7 +559,6 @@ async function upload(file) {
   }
 }
 
-// The card holds its shape before anything is read: dashes in every slot, nothing
-// clickable, no numbers to mistake for a result.
-document.getElementById('formula-terms').textContent = 'K — · E — · K/E — · N —';
-document.getElementById('formula-score').textContent = 'Score —';
+// The card holds its shape before anything is read, by the same reckoning that
+// empties it between two reads, so the two states cannot drift apart.
+clearResult();
