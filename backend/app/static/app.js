@@ -373,8 +373,8 @@ function renderScoreboard(envelope) {
   const best = scored.length ? scored[0].score : 0;
   note.textContent = scored.length === rows.length
     ? `all ${rows.length} players scored`
-    : `${scored.length} of ${rows.length} players scored`
-      + ' · this panel shows one army\u2019s kills per side';
+    : `${scored.length} of ${rows.length} scored \u2014 this panel shows`
+      + ' one army\u2019s kills per side';
 
   rows.forEach((row) => {
     const line = el('div', `row r-score${row.isSubmitter ? ' is-submitter' : ''}`
