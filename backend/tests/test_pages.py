@@ -115,11 +115,13 @@ def test_the_upload_page_loads_the_twin_renderer():
     assert page.index("/static/common.js") < page.index("/static/twin.js")
 
 
-def test_the_record_is_shown_without_a_click_and_the_score_behind_one():
-    """The button used to open the record. It opens the derivation now."""
+def test_the_record_and_the_scores_are_both_shown_without_a_click():
+    """The twin says what the panel said, the scoreboard what it was worth, and
+    neither is behind a button. What the button opens is the reckoning behind them."""
     page = (STATIC_DIR / "index.html").read_text()
     assert '<div id="twin"' in page
-    assert 'id="inspect" disabled>Score<' in page
+    assert '<div id="score-rows">' in page
+    assert 'id="inspect" disabled>Reckoning<' in page
     # The screenshot is beside the record, so the modal no longer carries one.
     assert "modal-image" not in page
 
@@ -158,3 +160,11 @@ def test_the_panels_own_wording_is_kept_rather_than_discarded():
 def test_a_field_the_twin_has_no_word_for_keeps_the_panels_own():
     """The fallback is what stops an unlisted column rendering as a blank heading."""
     assert "english || own" in TWIN_JS
+
+
+def test_the_scoreboard_reckons_where_every_page_reckons():
+    """One definition of a score, in common.js, so the scoreboard cannot disagree
+    with the stored record or with the stats and players pages."""
+    common = (STATIC_DIR / "common.js").read_text()
+    assert "function playerScores(" in common
+    assert "function playerScores(" not in (STATIC_DIR / "app.js").read_text()

@@ -795,3 +795,27 @@ pre {
 .twin-tab-on { opacity: 1; border-color: var(--accent); color: var(--accent-lit); }
 .twin-gutter { font: 600 11px/1.9 'Barlow Condensed', sans-serif;
   letter-spacing: .05em; opacity: .7; }
+
+/* ── The scoreboard ───────────────────────────────────────────────────────────
+   What the twin above it says each player's battle was worth. Separate from the
+   twin on purpose: every number here is reckoned, and none of it is on the panel. */
+.scoreboard { border-top: 1px solid var(--line); margin-top: 14px; padding: 12px 14px 4px; }
+.r-score { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 120px 56px;
+  gap: 12px; align-items: baseline; padding: 3px 0;
+  font: 400 12px/1.7 'JetBrains Mono', monospace; }
+.r-score .mark { color: var(--accent); }
+.r-score .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r-score .terms { font-size: 11px; opacity: .55; text-align: right;
+  font-variant-numeric: tabular-nums; }
+.r-score .val { text-align: right; font-variant-numeric: tabular-nums;
+  color: var(--accent-lit); }
+.r-score.is-submitter { outline: 1px solid rgba(120, 200, 255, .45); outline-offset: 2px;
+  border-radius: 2px; }
+/* A player this panel cannot score is not a zero — it says why, and reads quieter. */
+.r-score.unscored { opacity: .5; }
+.r-score.unscored .val { color: var(--text-2); }
+.r-score.empty { opacity: .45; }
+.bar { height: 6px; background: rgba(255, 255, 255, .06); border-radius: 1px;
+  align-self: center; }
+.bar > span { display: block; height: 100%; background: var(--accent);
+  border-radius: 1px; }

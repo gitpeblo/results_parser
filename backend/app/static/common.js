@@ -34,6 +34,73 @@ function recordScore(envelope) {
   return (counted === null ? 1 : counted) * (killed / deployed);
 }
 
+// ── Every player's score, not just the submitter's ───────────────────────────
+
+// The panel's rows flattened in the order stats.rows uses, so the two line up by
+// index. Every adapter in derive.py walks its groups top to bottom, which is what
+// makes that true.
+function panelRows(panel) {
+  if (!panel) return [];
+  const groups = panel.blocks || panel.groups || panel.teams;
+  if (Array.isArray(groups)) return groups.reduce((all, g) => all.concat(g.rows || []), []);
+  return Array.isArray(panel.rows) ? panel.rows : [];
+}
+
+// The kills credited to one player: the kills column where the panel has one, or the
+// card grid that row owns where the kills are on cards instead.
+//
+// A card panel shows one army's cards per side, so only the two rows the panel marks
+// have kills at all — the others are not unscored by mistake, they are unscoreable
+// from this screenshot, and the scoreboard says so rather than showing a bare dash.
+function rowKills(panel, statsRow, panelRow) {
+  const own = statsRow.enemies_killed;
+  if (own !== null && own !== undefined) return { kills: own, from: 'column' };
+  const side = panelRow && panelRow.cards;
+  const grid = side && panel && panel[side] && panel[side].grid;
+  if (!Array.isArray(grid)) return { kills: null, from: null };
+  const total = grid.reduce((sum, row) => row.reduce(
+    (s, v) => (v === null || v === undefined ? s : s + v), sum), 0);
+  return { kills: total, from: 'cards' };
+}
+
+// One row per player, each with the terms its score is reckoned from. Sorted best
+// first, with the unscoreable last in the panel's own order.
+//
+// This is the same N·K/E recordScore applies to the stored report, so the submitter's
+// entry here and the record's score are the same number by construction.
+function playerScores(envelope) {
+  const rows = envelope.stats && envelope.stats.rows;
+  if (!Array.isArray(rows) || !rows.length) return [];
+  const panel = envelope.panel;
+  const shapes = panelRows(panel);
+
+  const scored = rows.map((row, index) => {
+    const { kills, from } = rowKills(panel, row, shapes[index]);
+    const enemyDeployed = rows.reduce((sum, other) => (
+      other.team !== row.team && other.men_deployed !== null
+        && other.men_deployed !== undefined ? sum + other.men_deployed : sum), 0);
+    const teamSize = rows.filter((other) => other.team === row.team).length;
+    return {
+      index,
+      player: row.player || '(unnamed)',
+      team: row.team,
+      kills,
+      from,
+      enemyDeployed,
+      teamSize,
+      score: kills === null || !enemyDeployed ? null : teamSize * (kills / enemyDeployed),
+      isSubmitter: index === envelope.submitter_index,
+    };
+  });
+
+  return scored.sort((a, b) => {
+    if (a.score === null && b.score === null) return a.index - b.index;
+    if (a.score === null) return 1;
+    if (b.score === null) return -1;
+    return b.score - a.score;
+  });
+}
+
 // Sample mean and standard deviation, dividing by n-1: these describe the battles
 // recorded, and a battle measured against them is not one of them.
 function sampleStats(values) {

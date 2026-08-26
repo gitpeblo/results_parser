@@ -16,6 +16,7 @@ const rankLine = document.getElementById('rank-line');
 const legacyRows = document.getElementById('card-rows');
 const pickerRows = document.getElementById('picker-rows');
 const twinMount = document.getElementById('twin');
+const scoreRows = document.getElementById('score-rows');
 const legacyTable = document.getElementById('legacy-table');
 const gameChips = document.getElementById('games');
 const thumb = document.getElementById('thumb');
@@ -355,6 +356,60 @@ function renderRecord(envelope) {
 }
 
 
+// Every player this panel can score, best first, with the terms each score is
+// reckoned from and a bar to compare them by. The twin above says what the panel
+// said; this says what it was worth.
+function renderScoreboard(envelope) {
+  const rows = playerScores(envelope);
+  const note = document.getElementById('scoreboard-note');
+  scoreRows.innerHTML = '';
+  if (!rows.length) {
+    note.textContent = 'nothing read yet';
+    scoreRows.appendChild(emptyScoreRow('every player this panel can score lands here'));
+    return;
+  }
+
+  const scored = rows.filter((row) => row.score !== null);
+  const best = scored.length ? scored[0].score : 0;
+  note.textContent = scored.length === rows.length
+    ? `all ${rows.length} players scored`
+    : `${scored.length} of ${rows.length} players scored`
+      + ' · this panel shows one army\u2019s kills per side';
+
+  rows.forEach((row) => {
+    const line = el('div', `row r-score${row.isSubmitter ? ' is-submitter' : ''}`
+      + `${row.score === null ? ' unscored' : ''}`);
+    line.append(
+      el('span', 'mark', row.isSubmitter ? '\u25b8' : ''),
+      el('span', 'who', row.player),
+      el('span', 'terms', row.score === null
+        ? 'no kills shown for this army'
+        : `${fmtInt(row.kills)} / ${fmtInt(row.enemyDeployed)} \u00b7 ${row.teamSize}`),
+      scoreBar(row.score, best),
+      el('span', 'val', fmtScore(row.score)),
+    );
+    scoreRows.appendChild(line);
+  });
+}
+
+// Bars are read against each other, so the longest is the best score on this panel
+// rather than some absolute a score never reaches.
+function scoreBar(score, best) {
+  const bar = el('div', 'bar');
+  const fill = el('span');
+  fill.style.width = score === null || !best
+    ? '0%' : `${Math.max(2, (score / best) * 100)}%`;
+  bar.appendChild(fill);
+  return bar;
+}
+
+function emptyScoreRow(text) {
+  const line = el('div', 'row r-score empty');
+  line.append(el('span'), el('span', 'who', text), el('span'), el('span'), el('span'));
+  return line;
+}
+
+
 // The game the reader settled on, lit in the row of supported titles.
 function markGame(game) {
   gameChips.querySelectorAll('span').forEach((chip) => {
@@ -462,6 +517,7 @@ function show(envelope) {
   renderMeta(envelope);
   const score = renderTiles(envelope);
   renderRecord(envelope);
+  renderScoreboard(envelope);
   inspectBtn.disabled = false;
   armChangeButton();
   fillModal(envelope);
@@ -531,6 +587,9 @@ function clearResult() {
   modalImg.removeAttribute('src');
 
   parseMeta.textContent = 'nothing read yet';
+  document.getElementById('scoreboard-note').textContent = 'nothing read yet';
+  scoreRows.innerHTML = '';
+  scoreRows.appendChild(emptyScoreRow('every player this panel can score lands here'));
   markGame(null);
 
   twinMount.hidden = true;
