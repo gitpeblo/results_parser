@@ -68,24 +68,34 @@ def _stats_row(team: int, row: dict) -> dict:
     return cells
 
 
-def _rows_from_blocks(panel: dict) -> list[dict]:
-    """Flatten a panel whose rows are grouped into stacked blocks.
+def _stacked(key: str):
+    """An adapter for a panel whose groups are stacked and numbered by position.
 
-    Blocks are numbered 1, 2, 3 strictly top to bottom, which is the numbering the
-    prompts used to emit themselves.
+    The key is whatever that panel calls them, because a schema names its grouping
+    after what the panel groups by: Medieval 2 and Shogun 2 draw "blocks", Napoleon
+    marks "teams" in its gutter. What they share is that the order on screen IS the
+    numbering — 1, 2, 3 top to bottom — which is what the prompts used to emit
+    themselves.
     """
-    blocks = panel.get("blocks") if isinstance(panel, dict) else None
-    if not isinstance(blocks, list) or not blocks:
-        raise ValueError("panel holds no blocks to project")
-    rows = []
-    for team, block in enumerate(blocks, start=1):
-        block_rows = block.get("rows") if isinstance(block, dict) else None
-        if not isinstance(block_rows, list):
-            raise ValueError(f"block {team} holds no rows list")
-        rows.extend(_stats_row(team, row) for row in block_rows)
-    if not rows:
-        raise ValueError("panel holds no rows to project")
-    return rows
+
+    def adapter(panel: dict) -> list[dict]:
+        groups = panel.get(key) if isinstance(panel, dict) else None
+        if not isinstance(groups, list) or not groups:
+            raise ValueError(f"panel holds no {key} to project")
+        rows = []
+        for team, group in enumerate(groups, start=1):
+            group_rows = group.get("rows") if isinstance(group, dict) else None
+            if not isinstance(group_rows, list):
+                raise ValueError(f"{key[:-1]} {team} holds no rows list")
+            rows.extend(_stats_row(team, row) for row in group_rows)
+        if not rows:
+            raise ValueError("panel holds no rows to project")
+        return rows
+
+    return adapter
+
+
+_rows_from_blocks = _stacked("blocks")
 
 
 # Which side each of Rome's group headings puts a row on. An ally fights on the
@@ -120,16 +130,40 @@ def _rows_from_groups(panel: dict) -> list[dict]:
     return rows
 
 
+def _rows_from_flat(panel: dict) -> list[dict]:
+    """Flatten a panel that was never nested: one run of rows, each naming its team.
+
+    Napoleon's table is a single stack of rows whose teams are an annotation — a rule
+    across the table and a marker in the gutter — rather than a container. Asking the
+    model to nest them made it split a team in two; asking it to number each row does
+    not, so the shape here follows what the panel actually is.
+    """
+    rows = panel.get("rows") if isinstance(panel, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("panel holds no rows to project")
+    projected = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise ValueError(f"row {index} is not an object: {row!r}")
+        team = row.get("team")
+        if not isinstance(team, int) or isinstance(team, bool):
+            raise ValueError(f"row {index} carries no team number, got {team!r}")
+        projected.append(_stats_row(team, row))
+    return projected
+
+
 # One adapter per game, because a panel's shape is that panel's own. These three stack
 # their rows in blocks and so share an adapter, though not a renderer: Medieval 2
 # divides one frame with a bare rule where the other two draw separate blocks. The
-# games that group differently — Napoleon under a gutter marker — join with their own.
+# game that groups by meaning rather than position — Rome, under its word headings —
+# has an adapter of its own.
 _ADAPTERS = {
     "Warhammer 3 Total War": _rows_from_blocks,
     "Attila Total War": _rows_from_blocks,
     "Medieval 2 Total War": _rows_from_blocks,
     "Rome Total War": _rows_from_groups,
     "Shogun 2 Total War": _rows_from_blocks,
+    "Napoleon Total War": _rows_from_flat,
 }
 
 

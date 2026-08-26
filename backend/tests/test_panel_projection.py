@@ -422,3 +422,78 @@ def test_the_shogun2_report_reads_kills_from_the_submitters_row():
     assert report["player"] == "(Arm)_Katragon"
     assert report["total_killed"] == 1181
     assert report["total_deployed"] == 4104
+
+
+# ── Napoleon: teams marked in the gutter, under two tabs ──────────────────────
+
+NAPOLEON = "Napoleon Total War"
+
+# NTW_0. This table is ONE run of rows, and a team is an annotation on a row rather
+# than a container around it: a full-width rule marks where the number changes, and a
+# gutter marker sits beside each team's first row. Asking the model to nest the rows
+# instead made it split a team in two; asking it to number each row does not.
+NTW_0 = {
+    "verdict": "Victory",
+    "tabs": ["Battle Results", "Unit Statistics"],
+    "active_tab": "Battle Results",
+    "columns": [
+        {"label": "Players", "field": "player"},
+        {"label": "Deployed", "field": "men_deployed"},
+        {"label": "Losses", "field": "men_lost"},
+        {"label": "Enemy Killed", "field": "enemies_killed"},
+        {"label": "Skill Rating", "field": "skill_rating",
+         "bracketed": "rating_change", "signed": True},
+        {"label": "Achievements", "field": "achievements"},
+    ],
+    "rows": [
+        {"team": 1, "marker": "victor", "player": "(Arm)_Starkill",
+         "men_deployed": 2204, "men_lost": 1755, "enemies_killed": 2044,
+         "skill_rating": 26582, "rating_change": 384, "achievements": None},
+        {"team": 1, "marker": None, "player": "LaGarde",
+         "men_deployed": 2044, "men_lost": 1379, "enemies_killed": 1189,
+         "skill_rating": 23330, "rating_change": 416, "achievements": None},
+        {"team": 2, "marker": "defeated", "player": "*VGS* boulet",
+         "men_deployed": 2344, "men_lost": 1903, "enemies_killed": 948,
+         "skill_rating": 27605, "rating_change": -371, "achievements": None},
+        {"team": 2, "marker": None, "player": "(Arm)_HMS Artibella",
+         "men_deployed": 2004, "men_lost": 1705, "enemies_killed": 1447,
+         "skill_rating": 31981, "rating_change": -430, "achievements": None},
+    ],
+}
+
+
+def test_napoleon_projects_to_what_the_old_flat_prompt_produced():
+    from app.ocr import stats_from_answer
+
+    flat = {"outcome": "Victory", "rows": NTW_0["rows"]}
+    assert rows_from_panel(NAPOLEON, NTW_0) == stats_from_answer(flat)["rows"]
+
+
+def test_a_gutter_marker_groups_a_team_the_way_a_rule_would():
+    assert [row["team"] for row in rows_from_panel(NAPOLEON, NTW_0)] == [1, 1, 2, 2]
+
+
+def test_the_rating_and_its_change_survive_as_two_numbers():
+    row = rows_from_panel(NAPOLEON, NTW_0)[0]
+    assert row["skill_rating"] == 26582
+    assert row["rating_change"] == 384
+
+
+def test_a_losing_players_rating_change_stays_negative():
+    row = rows_from_panel(NAPOLEON, NTW_0)[2]
+    assert row["rating_change"] == -371
+
+
+def test_achievements_is_the_panels_business_and_not_the_reports():
+    """It is a column the twin draws, not a number the score is reckoned from, so it
+    stays in the panel and never reaches the projected row."""
+    assert "achievements" not in rows_from_panel(NAPOLEON, NTW_0)[0]
+
+
+def test_the_napoleon_report_reads_its_own_row_and_the_other_team():
+    stats = stats_from_panel(NAPOLEON, NTW_0)
+    report = report_from_stats(stats, 0)
+    assert report["player"] == "(Arm)_Starkill"
+    assert report["total_killed"] == 2044
+    assert report["enemy_deployed_values"] == [2344, 2004]
+    assert report["total_deployed"] == 4348

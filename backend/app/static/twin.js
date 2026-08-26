@@ -22,6 +22,10 @@ const TWIN_LAYOUTS = {
   // Shogun 2 puts its verdict and clock in one strip along the top, then frames each
   // block separately and names it in its own margin.
   'Shogun 2 Total War': { regions: 'single', strip: true, framed: true },
+  // Napoleon draws neither rule nor heading between its teams: a marker in the
+  // far-left gutter spans each team's rows, under two selectable tabs.
+  'Napoleon Total War': { regions: 'single', verdict: true, tabs: true,
+    flat: true, gutter: true },
 };
 
 function twinSupports(game) {
@@ -49,7 +53,12 @@ function twinCell(row, column) {
   const value = twinNumber(row[column.field]);
   if (!column.bracketed) return value;
   const second = row[column.bracketed];
-  return second === null || second === undefined ? value : `${value} (${second})`;
+  if (second === null || second === undefined) return value;
+  // A change reads as a change only with its sign on it, and Napoleon draws that
+  // sign — "(+384)", "(-371)" — so a column that says its bracketed value is signed
+  // gets the plus back that String() drops. A minus comes along on its own.
+  const shown = column.signed && second > 0 ? `+${second}` : twinNumber(second);
+  return `${value} (${shown})`;
 }
 
 // The block's own header row, in the panel's order and the panel's words. A blank
@@ -118,9 +127,13 @@ function twinBlock(block, columns, options = {}) {
   if (block.mark) {
     box.appendChild(el('div', 'twin-mark', MARKS[block.mark] || block.mark));
   }
-  // A group's own words for itself — Rome's "Eure Armee", Shogun 2's "Sieger".
-  const label = block.label || block.heading;
-  if (label) box.appendChild(el('div', 'twin-group', label));
+  // A group's own words for itself — Rome's "Eure Armee", Shogun 2's "Sieger" — or,
+  // where the panel draws a mark instead of a word, that mark spelled out.
+  const label = block.label || block.heading
+    || (block.marker ? MARKS[block.marker] || block.marker : null);
+  if (label) {
+    box.appendChild(el('div', options.gutter ? 'twin-gutter' : 'twin-group', label));
+  }
   if (!options.sharedHeader) box.appendChild(twinHeader(columns));
   (block.rows || []).forEach((row) => box.appendChild(twinRow(row, columns)));
   return box;
@@ -144,11 +157,32 @@ function twinCentre(panel, layout) {
   return centre;
 }
 
+// Consecutive rows sharing a team number, as one group each, carrying whichever
+// gutter marker the panel drew beside the run's first row.
+function teamRuns(rows) {
+  const runs = [];
+  (rows || []).forEach((row) => {
+    const last = runs[runs.length - 1];
+    if (last && last.team === row.team) last.rows.push(row);
+    else runs.push({ team: row.team, marker: row.marker, rows: [row] });
+  });
+  return runs;
+}
+
 // One frame, one header, blocks divided in place by a rule — the shape of a panel
 // that never leaves its table. Medieval 2 today; Rome and Napoleon will differ only
 // in what divides the blocks.
 function twinSingle(panel, layout) {
   const frame = el('div', 'twin twin-single');
+  // The tab strip above the table, with the one actually showing lit.
+  if (layout.tabs && Array.isArray(panel.tabs)) {
+    const tabs = el('div', 'twin-tabs');
+    panel.tabs.forEach((name) => {
+      tabs.appendChild(el('span',
+        name === panel.active_tab ? 'twin-tab twin-tab-on' : 'twin-tab', name));
+    });
+    frame.appendChild(tabs);
+  }
   // One strip carrying the verdict and the clock, the way Shogun 2 heads its panel.
   if (layout.strip) {
     const strip = el('div', 'twin-strip');
@@ -167,14 +201,19 @@ function twinSingle(panel, layout) {
   frame.appendChild(twinHeader(columns));
   // A panel that names its groups needs nothing between them; one that divides them
   // with a bare rule gets the rule, which is the whole of its division.
-  const groups = layout.groups ? panel.groups : panel.blocks;
+  // A flat panel gathers its own runs: consecutive rows sharing a team number are
+  // one team, which is exactly what the rule across the table divides.
+  const groups = layout.flat
+    ? teamRuns(panel.rows)
+    : panel[layout.groups ? 'groups' : 'blocks'];
   (groups || []).forEach((group, i) => {
     frame.appendChild(twinBlock(group, columns, {
       sharedHeader: true,
       // A bare rule is Medieval 2's whole division. A panel that names its groups, or
       // frames them, needs nothing drawn between.
-      rule: !layout.groups && !layout.framed && i > 0,
+      rule: !layout.groups && !layout.framed && !layout.gutter && i > 0,
       framed: layout.framed,
+      gutter: layout.gutter,
     }));
   });
   // Panels that foot the table with the clock rather than heading it with one.

@@ -432,22 +432,52 @@ The screenshot may be in English, German, Italian, Spanish, or another language.
 Infer the language from the screenshot itself and identify table columns by meaning,
 not by one specific word or translation.
 
+Transcribe the panel as the panel is LAID OUT, not as a summary of it. Report every
+number it shows and every word that labels one, so that the transcription can be set
+beside the screenshot and checked position by position.
+
 Return ONLY JSON matching this schema:
 
 {
-  "outcome": "Victory",
+  "verdict": "Victory",
+  "tabs": ["Battle Results", "Unit Statistics"],
+  "active_tab": "Battle Results",
+  "columns": [
+    {"label": "Players",      "field": "player"},
+    {"label": "Deployed",     "field": "men_deployed"},
+    {"label": "Losses",       "field": "men_lost"},
+    {"label": "Enemy Killed", "field": "enemies_killed"},
+    {"label": "Skill Rating", "field": "skill_rating",
+     "bracketed": "rating_change", "signed": true},
+    {"label": "Achievements", "field": "achievements"}
+  ],
   "rows": [
-    {
-      "team": 1,
-      "player": "(Arm)_Starkill",
-      "men_deployed": 2204,
-      "men_lost": 1755,
-      "enemies_killed": 2044,
-      "skill_rating": 26582,
-      "rating_change": 384
-    }
+    {"team": 1, "marker": "victor", "player": "(Arm)_Starkill",
+     "men_deployed": 2204, "men_lost": 1755, "enemies_killed": 2044,
+     "skill_rating": 26582, "rating_change": 384, "achievements": null},
+    {"team": 1, "marker": null, "player": "LaGarde",
+     "men_deployed": 2044, "men_lost": 1379, "enemies_killed": 1189,
+     "skill_rating": 23330, "rating_change": 416, "achievements": null}
   ]
 }
+
+THE PANEL'S OWN LABELS
+
+- "verdict": the panel's verdict text, usually on a hanging sign above the table,
+  verbatim in the screenshot language ("Victory", "Defeat", ...). Null if absent;
+- "tabs": the selectable tabs above the table, left to right, each verbatim —
+  normally "Battle Results" and "Unit Statistics", or their translations;
+- "active_tab": which of them is currently shown. It is the one drawn raised and
+  lit, joined to the table below it; the other looks recessed;
+- "columns": one entry per column the table shows, LEFT TO RIGHT in the table's own
+  order. "label" is the header VERBATIM in the screenshot's language. This panel DOES
+  head its name column — "Players" — so report that label rather than null;
+- the rating column shows TWO numbers stacked in one cell, the rating over its signed
+  change, so its entry carries "bracketed": "rating_change" and "signed": true as
+  well as "field": "skill_rating";
+- the achievements column is usually empty. Report it in "columns" all the same, and
+  give each row "achievements": null where nothing is drawn in that cell — the column
+  is part of the table's shape even when it holds nothing.
 
 WHAT TO READ
 
@@ -461,73 +491,99 @@ TABLE STRUCTURE
 The table lists every player as one row, and the rows are grouped into TEAM BLOCKS of
 consecutive rows.
 
-- there may be TWO blocks, but there may also be THREE or more, or only ONE.
-  Never assume the count;
-- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a block
-  that block's number as "team";
-- blocks need NOT be the same size;
-- the PRIMARY signal is the SIGN of the rating change. A team wins or loses together,
-  so every player in one block shares one sign: all gains, or all losses. Read the
-  signs down the column first, and start a NEW block wherever the sign flips between
-  two consecutive rows. Two rows with the same sign, with no sign flip between them,
-  are on the SAME team;
-- the secondary signal is a marker in the LEFT MARGIN — a medal, star, arrow or
-  similar — drawn once per block and spanning that block's rows. Use it to confirm the
-  split, and use it alone when no rating changes are shown;
-- do NOT group by row shading. The rows are shaded in alternating bands, so shading
-  changes on EVERY row and says nothing about teams;
-- emit the rows in the order they appear on screen, top row first;
-- team numbers describe POSITION ONLY. No block is "friendly" and no block is
-  "enemy" — that is decided later, outside this transcription;
-- clan or team tags inside player names are NOT team indicators.
+- report the rows FLAT, in one list, exactly as the table stacks them top to bottom.
+  Do not nest them into groups: this table is one run of rows, and a team is an
+  ANNOTATION on a row, not a container around it;
+
+- "team": the team that row belongs to, numbered 1, 2, 3 ... from the TOP. Give every
+  row a number. Consecutive rows on the same team share a number, so a 2v2 reads
+  1, 1, 2, 2 — four rows and two distinct numbers, never 1, 2, 3, 4;
+
+- a HORIZONTAL RULE marks where one team ends and the next begins. It is a dark line
+  running the FULL WIDTH of the table. Rows WITHIN a team have no such line between
+  them: they merely alternate in shade. A stripe is not a rule, and the line beneath
+  the column headers is not one either. Count the full-width rules inside the table
+  body before numbering: a 2v2 has exactly ONE, and therefore two teams;
+
+- "marker": the gutter marker beside that row, or null where the gutter is empty. A
+  gold star inside a laurel wreath is "victor", a white flag is "defeated". It is
+  drawn ONCE per team, beside that team's FIRST row, so most rows carry null. An
+  empty gutter does NOT start a new team — it means the row continues the team above;
+
+- the far-left gutter also changes shade from one team to the next, which is a second
+  way to see the same boundary;
+
+- a team wins or loses together, so every row on one team shares the SIGN of its
+  rating change. Use this only to CHECK a numbering you already made from the rules:
+  if two consecutive rows share a sign but you gave them different team numbers, you
+  mistook a stripe for a rule. Never alter a rating change to agree with a numbering
+  — read every sign as it is drawn;
+
+- there may be TWO teams, but there may also be THREE or more, or only ONE. Never
+  assume the count, and teams need NOT be the same size;
+- team numbers describe POSITION ONLY. No team is "friendly" and no team is "enemy" —
+  that is decided later, outside this transcription;
+- a clan tag in a player name is NOT a team indicator: the same tag appears on both
+  sides. Use the gutter markers, never the names.
 
 PER-ROW FIELDS
 
-For every player row report:
+For every player row, report:
 
-- "team": the block number, counted from the top;
-- "player": the player name as written, verbatim, including any clan tag,
-  punctuation, digits or symbols;
+- "player": the player name COPIED CHARACTER BY CHARACTER. A name is a string of
+  glyphs, not a word to be recognised: these carry clan tags, brackets, asterisks,
+  underscores, digits and mixed case on purpose. Copy what is drawn, in order, and
+  add, drop or alter nothing;
 - "men_deployed": the deployed / placed / initial army strength;
 - "men_lost": the losses / casualties;
 - "enemies_killed": the enemies killed;
-- "skill_rating": the rating number — typically four or five digits;
-- "rating_change": the signed change shown with the rating, as a positive or
-  negative integer. "(+384)" is 384 and "(-430)" is -430.
+- "skill_rating": the LARGER number in the rating cell, typically four or five
+  digits, drawn on the upper line;
+- "rating_change": the SIGNED number below it, in brackets — "(+384)", "(-371)".
+  Report it as a signed integer: 384 for "(+384)", -371 for "(-371)". Keep the minus;
+- "achievements": whatever the achievements cell holds, or null when it is empty.
 
-Identify each column by meaning, from the screenshot's own header row and language.
 Never put a rating value in "enemies_killed": the rating is the larger number, and it
-is the one carrying a signed change beside or beneath it.
+carries a signed change beneath it that a kill count never has.
 
-"outcome" is the panel's own verdict text, usually on a hanging sign above the table,
-transcribed verbatim in the screenshot language ("Victory", "Defeat", ...).
+This panel has NO survivors and NO prisoners column. Do not report either, and do not
+compute survivors by subtracting losses from deployed — a number this panel does not
+show is a number you do not report.
 
 MISSING AND UNREADABLE VALUES
 
 - if a numeric cell is genuinely absent or you cannot read it, emit null;
 - never guess, and never substitute 0 for a value you could not read;
 - a cell that really shows 0 is 0. Do not confuse 0 with null;
-- if no verdict text is visible, "outcome" is null.
+- if no verdict text is visible, "verdict" is null.
 
 Do NOT report:
 
-- the achievements or medal columns;
 - any total, average or summary row that is not a player;
 - tooltip or pop-up values;
 - any unrelated UI number.
 
 FINAL VERIFICATION:
 
-1. Every player row visible in the table appears exactly once in "rows".
-2. "rows" is in top-to-bottom screen order.
-3. Team numbers start at 1 for the top block and increase downward with no gaps.
-4. Within one team, the rating changes all share the same sign — check every row of
-   every block before answering, and re-split the blocks if one does not.
-5. A block boundary sits exactly where the sign of the rating change flips.
-6. "skill_rating" and "rating_change" hold the rating and its change; "enemies_killed" never does.
-7. Unreadable numeric cells are null, not 0.
-8. No row is invented, and no visible row is omitted.
-9. Column identification is based on semantic meaning in the screenshot language, not on any single hard-coded label.
+1. Every player row visible in the table appears exactly once in "rows", flat, in
+   top-to-bottom screen order.
+2. Every row carries a "team" number, counted from 1 at the top with no gaps.
+3. Consecutive rows on the same team SHARE a number. Four rows in a 2v2 are numbered
+   1, 1, 2, 2 — never 1, 2, 3, 4, and never 1, 2, 3.
+4. A team number changes only across a full-width RULE. No number changed because a
+   row's gutter was empty, or because two rows differ in shade.
+5. The count of distinct team numbers is one more than the count of full-width rules
+   inside the table body. The line beneath the column headers is not one of them.
+6. Every rating change was read as drawn, with its own sign, and none was altered to
+   agree with a numbering.
+7. "skill_rating" and "rating_change" hold the rating and its change; "enemies_killed" never does.
+8. Unreadable numeric cells are null, not 0.
+9. No row is invented, and no visible row is omitted.
+10. Column identification is based on semantic meaning in the screenshot language, not on any single hard-coded label.
+11. "columns" holds one entry per column the table shows, in the table's order,
+    including the achievements column, with every label verbatim.
+12. "tabs" holds every tab above the table and "active_tab" names the one shown.
+13. "rating_change" keeps its sign: negative for a loss of rating.
 
 Return JSON only.
 """
@@ -1129,9 +1185,7 @@ Return JSON only.
 # ready-made report. Their report is derived from that transcription in derive.py.
 # Games whose prompt transcribes a flat results table. Everything the report needs is
 # selected out of it later, in derive.py.
-STATS_GAMES = {
-    "Napoleon Total War",
-}
+STATS_GAMES = set()
 
 # Games whose prompt returns a PANEL instead: a structure shaped like that game's own
 # screen, which the page can draw a twin of. A game is read one way or the other, never
@@ -1139,6 +1193,7 @@ STATS_GAMES = {
 PANEL_GAMES = {
     "Attila Total War",
     "Medieval 2 Total War",
+    "Napoleon Total War",
     "Rome Total War",
     "Shogun 2 Total War",
     "Warhammer 3 Total War",

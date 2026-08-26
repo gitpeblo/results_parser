@@ -753,3 +753,11 @@ pre {
 .twin-framed { border: 1px solid var(--line); padding: 6px 8px; margin-bottom: 8px;
   background: rgba(6, 4, 3, .4); }
 .twin-framed .twin-group { border-bottom: none; }
+/* Napoleon's tab strip, and the marker its gutter puts beside each team's rows. */
+.twin-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+.twin-tab { font: 600 11px/1.8 'Barlow Condensed', sans-serif; letter-spacing: .06em;
+  text-transform: uppercase; padding: 0 8px; border: 1px solid var(--line);
+  opacity: .5; }
+.twin-tab-on { opacity: 1; border-color: var(--accent); color: var(--accent-lit); }
+.twin-gutter { font: 600 11px/1.9 'Barlow Condensed', sans-serif;
+  letter-spacing: .05em; opacity: .7; }
