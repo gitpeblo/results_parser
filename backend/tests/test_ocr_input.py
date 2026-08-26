@@ -78,3 +78,66 @@ def test_a_crop_is_enlarged_rather_than_merely_cut():
     """Cutting alone would leave the digits the size they already were."""
     left, _ = column_crops(Image.new("RGB", (1360, 765)))
     assert decoded(left)[1] > 765
+
+
+# ── One call, three images ────────────────────────────────────────────────────
+
+import json  # noqa: E402
+
+from app import ocr  # noqa: E402
+
+
+def stub_calls(monkeypatch, game, answer):
+    """Run one upload with the model stubbed out, and report what it was asked."""
+    calls = []
+
+    def fake_complete(client, **kw):
+        content = kw["messages"][0]["content"]
+        calls.append(sum(1 for c in content if c["type"] == "image_url"))
+        body = game if kw["model"] == ocr.CLASSIFICATION_MODEL else json.dumps(answer)
+        return type("R", (), {"choices": [type("C", (), {
+            "message": type("M", (), {"content": body})()})()]})()
+
+    monkeypatch.setattr(ocr, "_complete", fake_complete)
+    monkeypatch.setattr(ocr, "get_client", lambda: None)
+    ocr.parse_image(png_bytes(1360, 765))
+    return calls
+
+
+CARD_ANSWER = {
+    "verdict": "Close Victory",
+    "left": {"faction": "Himyar", "grid": [[1, 2]]},
+    "right": {"faction": "Tanukhids", "grid": [[3, 4]]},
+    "columns": [{"label": "General", "field": "player"}],
+    "blocks": [
+        {"mark": "victor", "rows": [{"player": "a", "cards": "left",
+         "men_deployed": 10, "men_lost": 1, "men_remaining": 9}]},
+        {"mark": "defeated", "rows": [{"player": "b", "cards": "right",
+         "men_deployed": 20, "men_lost": 2, "men_remaining": 18}]},
+    ],
+}
+
+TABLE_ANSWER = {
+    "verdict": "Clear Victory",
+    "columns": [{"label": None, "field": "player"}],
+    "blocks": [
+        {"rows": [{"player": "a", "men_deployed": 10, "men_lost": 1,
+                   "men_remaining": 9, "enemies_killed": 5, "prisoners": 1}]},
+        {"rows": [{"player": "b", "men_deployed": 20, "men_lost": 2,
+                   "men_remaining": 18, "enemies_killed": 6, "prisoners": 2}]},
+    ],
+}
+
+
+def test_the_card_columns_ride_along_rather_than_costing_calls_of_their_own(monkeypatch):
+    """Three images, one call. Splitting them would triple the spend for nothing."""
+    assert stub_calls(monkeypatch, "Attila Total War", CARD_ANSWER) == [1, 3]
+
+
+def test_a_game_without_card_columns_is_still_read_from_one_image(monkeypatch):
+    assert stub_calls(monkeypatch, "Medieval 2 Total War", TABLE_ANSWER) == [1, 1]
+
+
+def test_a_screenshot_is_never_read_more_than_twice(monkeypatch):
+    """Once to name the game, once to read it. Anything more is a regression."""
+    assert len(stub_calls(monkeypatch, "Attila Total War", CARD_ANSWER)) == 2

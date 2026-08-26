@@ -127,25 +127,51 @@ def image_to_png_b64(data: bytes) -> str:
 
 
 # How much of the frame's width a side column of unit cards can occupy, and how much
-# the crop is then enlarged. Both are deliberately crude: the panels sit at the outer
-# edges in both games that draw them, and a blind fraction reads as well as a crop
-# placed by hand.
+# the crop is then enlarged. Both are deliberately crude: in both games that draw card
+# columns the columns sit hard against the outer edges, so a blind fraction reads as
+# exactly as a crop placed by hand — measured, not assumed.
+#
+# COLUMN_SHARE must stay at or below 0.5, or the two crops overlap and a card in the
+# middle is read into both columns and counted twice. A test pins this.
 COLUMN_SHARE = 0.40
 COLUMN_SCALE = 2
 
 
 def column_crops(img: Image.Image) -> tuple[str, str]:
-    """The left and right thirds-ish of the frame, enlarged, as base64 PNGs.
+    """The left and right edges of the frame, enlarged, as base64 PNGs.
+
+    WHY THIS EXISTS
 
     A vision model spends a fixed budget of resolution on whatever image it is given,
     so a full screenshot spends most of it on the panel around the cards and leaves
-    the kill counts too coarse to read. Attila's are the worst case: it packs eight
-    cards to a row where Warhammer packs five, so its digits are half the size, and a
+    the kill counts too coarse to read. Attila is the worst case: it packs eight cards
+    to a row where Warhammer packs five, so its digits are half the size, and a
     three-digit count occupies about 18 pixels of height in a 1360x765 frame.
 
-    Cropping to a column spends the same budget on the cards alone. Measured against
-    ATW_0, whose left column the full frame read as 2,588 against a true 2,282: a
-    hand-placed crop reads it exactly, and so does this blind one.
+    Cropping to a column spends the same budget on the cards alone. ATW_0's left
+    column read 2,588 against a true 2,282 from the whole frame — 255 as 555, 271 as
+    971 — and reads 0 of 20 wrong from the crop.
+
+    THESE CROPS COST NO EXTRA CALLS
+
+    They travel with the screenshot in the extraction call that was already being
+    made, three images in one message, under COLUMN_CROP_PREAMBLE telling the reader
+    which image each part of the answer comes from. Splitting them into calls of their
+    own would triple the spend for nothing; the API has always taken several images
+    per message.
+
+    TWO DEAD ENDS, SO THEY ARE NOT WALKED AGAIN
+
+    Sharpening the PROMPT caps out. Naming the feature that separates each confusable
+    digit — a 9 encloses a loop where a 2 encloses nothing, a 5 carries its flat
+    stroke on top where a 2 carries it at the bottom — moved ATW_0 from 5 wrong to 4,
+    and no further. That guidance is still in the Attila prompt and still earns its
+    place; it is simply not the fix.
+
+    Upscaling the WHOLE screenshot makes it worse, which is why MIN_SHORT_SIDE is
+    still 600. Probed at 1x/2x/3x: doubling fixed most of ATW_1 but cost ATW_0 a
+    dropped card and a hallucinated 3,214 for 255. Enlarging a crop helps because the
+    crop is small; enlarging the frame only feeds the model a bigger blur.
     """
     width, height = img.size
     edge = int(width * COLUMN_SHARE)

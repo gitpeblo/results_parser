@@ -1,6 +1,9 @@
 # Prefixed to a card-grid game's prompt when the column crops travel with the
-# screenshot. The instructions that follow it describe the whole screen, so this says
+# screenshot. The instructions that follow describe the whole screen, so this says
 # which of the three images each part of the answer comes from.
+#
+# All three go in ONE call — see column_crops() in ocr.py for why the crops exist and
+# why they are not calls of their own.
 COLUMN_CROP_PREAMBLE = """
 You are given THREE images of the SAME battle-results screen.
 
