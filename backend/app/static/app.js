@@ -21,6 +21,13 @@ const gameChips = document.getElementById('games');
 const thumb = document.getElementById('thumb');
 const thumbImg = thumb.querySelector('img');
 const modal = document.getElementById('modal');
+const modalInspect = document.getElementById('modal-inspect');
+const modalScore = document.getElementById('modal-score');
+const modalShot = document.getElementById('modal-shot');
+const modalImg = document.getElementById('modal-img');
+const modalTwin = document.getElementById('modal-twin-mount');
+const modalLegacy = document.getElementById('modal-legacy');
+const modalLegacyRows = document.getElementById('modal-legacy-rows');
 const inspectBtn = document.getElementById('inspect');
 const changeBtn = document.getElementById('change-submitter');
 const submitterStatus = document.getElementById('submitter-status');
@@ -47,8 +54,9 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files.length) upload(fileInput.files[0]);
 });
 
-// The thumbnail opens the screenshot itself in a tab; the button opens the score.
-inspectBtn.addEventListener('click', openModal);
+// One shell, two things to look at: the screenshot beside its twin, or the score.
+thumb.addEventListener('click', (e) => { e.preventDefault(); if (current) openModal('inspect'); });
+inspectBtn.addEventListener('click', () => openModal('score'));
 document.getElementById('modal-close').addEventListener('click', closeModal);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
@@ -57,16 +65,97 @@ changeBtn.addEventListener('click', () => {
   if (pendingIndex !== null) setSubmitter(pendingIndex);
 });
 
-function openModal() {
+function openModal(mode) {
   if (!current) return;
+  modalInspect.hidden = mode !== 'inspect';
+  modalScore.hidden = mode !== 'score';
+  modal.classList.toggle('wide', mode === 'inspect');
+  modal.setAttribute('aria-label', mode === 'inspect'
+    ? 'The screenshot beside the parsed record' : 'How this battle scores');
+  if (mode === 'inspect') fillInspect(current);
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
   document.getElementById('modal-close').focus();
 }
+
 function closeModal() {
   modal.hidden = true;
   document.body.style.overflow = '';
+  resetZoom();
 }
+
+// ── The inspector ─────────────────────────────────────────────────────────────
+
+// The same record the page draws, drawn again at the size the screenshot is legible
+// at, so a number can be checked against the pixels it was read from.
+function fillInspect(envelope) {
+  const panel = envelope.panel;
+  const game = envelope.report.game;
+  const stats = envelope.stats;
+  document.getElementById('inspect-game').textContent = game;
+  document.getElementById('inspect-outcome').textContent =
+    [stats && stats.outcome, stats && stats.duration].filter(Boolean).join(' · ');
+
+  const drawable = Boolean(panel) && twinSupports(game);
+  modalTwin.hidden = !drawable;
+  modalLegacy.hidden = drawable;
+  if (drawable) renderTwin(game, panel, modalTwin);
+  else renderCardRows(envelope, modalLegacyRows);
+  resetZoom();
+}
+
+// Zoom is a transform on the image, not a change of its layout size, so the pane
+// never reflows and the twin beside it never moves while you look around.
+const MAX_ZOOM = 6;
+let zoom = 1;
+let panX = 0;
+let panY = 0;
+let dragging = null;
+
+function applyZoom() {
+  modalImg.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  modalShot.classList.toggle('zoomed', zoom > 1);
+}
+
+function resetZoom() {
+  zoom = 1;
+  panX = 0;
+  panY = 0;
+  applyZoom();
+}
+
+modalShot.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const next = Math.min(MAX_ZOOM, Math.max(1, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  if (next === zoom) return;
+  // Keep the pixel under the cursor under the cursor: the point's offset from the
+  // image's centre scales with the zoom, so the pan has to absorb the difference.
+  const box = modalImg.getBoundingClientRect();
+  const cx = e.clientX - (box.left + box.width / 2);
+  const cy = e.clientY - (box.top + box.height / 2);
+  const factor = next / zoom;
+  panX -= cx * (factor - 1);
+  panY -= cy * (factor - 1);
+  zoom = next;
+  // At fit there is nothing to be off-centre about.
+  if (zoom === 1) { panX = 0; panY = 0; }
+  applyZoom();
+}, { passive: false });
+
+modalShot.addEventListener('pointerdown', (e) => {
+  if (zoom === 1) return;
+  dragging = { x: e.clientX - panX, y: e.clientY - panY };
+  try { modalShot.setPointerCapture(e.pointerId); } catch { /* drag without it */ }
+});
+modalShot.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  panX = e.clientX - dragging.x;
+  panY = e.clientY - dragging.y;
+  applyZoom();
+});
+modalShot.addEventListener('pointerup', () => { dragging = null; });
+modalShot.addEventListener('pointercancel', () => { dragging = null; });
+modalShot.addEventListener('dblclick', resetZoom);
 
 // ── The card ──────────────────────────────────────────────────────────────────
 
@@ -364,7 +453,7 @@ async function upload(file) {
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl = URL.createObjectURL(file);
   thumbImg.src = currentObjectUrl;
-  thumb.href = currentObjectUrl;
+  modalImg.src = currentObjectUrl;
   thumb.classList.remove('empty');
 
   const form = new FormData();

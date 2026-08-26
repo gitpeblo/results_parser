@@ -127,7 +127,7 @@
               <span class="mi" id="parse-meta">nothing read yet</span>
             </div>
             <div class="parse-body">
-              <a id="thumb" class="empty" href="#" target="_blank" rel="noopener" aria-label="Open the submitted screenshot full size"><img alt="Submitted battle screenshot"></a>
+              <a id="thumb" class="empty" href="#" aria-label="Inspect the screenshot beside the parsed record"><img alt="Submitted battle screenshot"></a>
               <div class="parse-data">
                 <!-- The panel drawn in its own shape, or — for a record read before
                      the twin existed — the generic table it was always drawn as. -->
@@ -167,7 +167,28 @@
 <div id="modal" hidden role="dialog" aria-modal="true" aria-label="Parsed record next to the screenshot">
   <div class="modal-inner">
     <button type="button" class="modal-close" id="modal-close" aria-label="Close">&times;</button>
-    <div class="modal-data">
+    <!-- The inspector: the screenshot at size, and the twin of it, side by side. -->
+    <div class="modal-inspect" id="modal-inspect" hidden>
+      <div class="modal-shot" id="modal-shot">
+        <img id="modal-img" alt="Submitted battle screenshot, full size" draggable="false">
+        <div class="shot-hint mi" id="shot-hint">scroll to zoom · drag to pan · double-click to fit</div>
+      </div>
+      <div class="modal-twin">
+        <div class="group-head">
+          <span class="hd" id="inspect-game"></span>
+          <span class="meta" id="inspect-outcome"></span>
+        </div>
+        <div id="modal-twin-mount" class="twin-mount"></div>
+        <div id="modal-legacy" class="card-table" hidden>
+          <div class="ch r-card">
+            <span></span><span>Player</span><span>Team</span><span>Deployed</span><span>Lost</span><span>Kills</span>
+          </div>
+          <div id="modal-legacy-rows"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-data" id="modal-score" hidden>
       <div class="group-head" style="margin-bottom:14px">
         <span class="hd" id="modal-game"></span>
         <span class="meta" id="meta-outcome"></span>
