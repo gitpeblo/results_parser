@@ -12,6 +12,7 @@ from . import derive
 from .prompts import (
     CLASSIFICATION_PROMPT,
     EXTRACTION_PROMPTS,
+    COLUMN_CROP_PREAMBLE,
     PANEL_GAMES,
     STATS_GAMES,
     UNREADABLE_GAMES,
@@ -100,21 +101,63 @@ def get_client() -> Mistral:
     return _client
 
 
-def image_to_png_b64(data: bytes) -> str:
-    """Re-encode uploaded image bytes as base64 PNG for the vision endpoint.
+def open_upload(data: bytes) -> Image.Image:
+    """The uploaded bytes as an image, normalised and validated.
 
-    Going through Pillow normalises whatever the uploader sent (WebP, JPEG,
-    a screenshot with an alpha channel) and doubles as validation: anything
-    Pillow cannot open raises InvalidImageError.
+    Going through Pillow normalises whatever the uploader sent (WebP, JPEG, a
+    screenshot with an alpha channel) and doubles as validation: anything Pillow
+    cannot open raises InvalidImageError.
     """
     try:
         img = Image.open(BytesIO(data)).convert("RGB")
     except Exception as exc:
         raise InvalidImageError(f"Could not read image: {exc}") from exc
-    img = upscale_small(img)
+    return upscale_small(img)
+
+
+def as_png_b64(img: Image.Image) -> str:
     buffer = BytesIO()
     img.save(buffer, format="PNG")
     return base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+
+def image_to_png_b64(data: bytes) -> str:
+    """The whole uploaded screenshot, ready for the vision endpoint."""
+    return as_png_b64(open_upload(data))
+
+
+# How much of the frame's width a side column of unit cards can occupy, and how much
+# the crop is then enlarged. Both are deliberately crude: the panels sit at the outer
+# edges in both games that draw them, and a blind fraction reads as well as a crop
+# placed by hand.
+COLUMN_SHARE = 0.40
+COLUMN_SCALE = 2
+
+
+def column_crops(img: Image.Image) -> tuple[str, str]:
+    """The left and right thirds-ish of the frame, enlarged, as base64 PNGs.
+
+    A vision model spends a fixed budget of resolution on whatever image it is given,
+    so a full screenshot spends most of it on the panel around the cards and leaves
+    the kill counts too coarse to read. Attila's are the worst case: it packs eight
+    cards to a row where Warhammer packs five, so its digits are half the size, and a
+    three-digit count occupies about 18 pixels of height in a 1360x765 frame.
+
+    Cropping to a column spends the same budget on the cards alone. Measured against
+    ATW_0, whose left column the full frame read as 2,588 against a true 2,282: a
+    hand-placed crop reads it exactly, and so does this blind one.
+    """
+    width, height = img.size
+    edge = int(width * COLUMN_SHARE)
+
+    def enlarged(box):
+        crop = img.crop(box)
+        return as_png_b64(
+            crop.resize((crop.width * COLUMN_SCALE, crop.height * COLUMN_SCALE),
+                        Image.LANCZOS)
+        )
+
+    return enlarged((0, 0, edge, height)), enlarged((width - edge, 0, width, height))
 
 
 def upscale_small(img: Image.Image) -> Image.Image:
@@ -269,7 +312,9 @@ def panel_result(game: str, panel: dict) -> dict:
     return {"panel": panel, "stats": stats, "submitter_index": 0, **report}
 
 
-def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
+def extract_results(
+    client: Mistral, image_b64: str, game: str, crops: tuple | None = None
+) -> dict:
     """Read one screenshot's numbers off the image.
 
     A game is read one of two ways. For a game in PANEL_GAMES the prompt returns a
@@ -284,6 +329,15 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
 
     Raises ExtractionError if the response lacks the fields the prompt asked for.
     """
+    # A game that reports kills on unit cards gets its two card columns alongside the
+    # whole screen, enlarged, in the same call. One call either way; what changes is
+    # how much of the model's resolution lands on the digits.
+    prompt = EXTRACTION_PROMPTS[game]
+    images = [image_b64]
+    if game in derive.CARD_KILL_GAMES and crops is not None:
+        prompt = COLUMN_CROP_PREAMBLE + prompt
+        images = [image_b64, *crops]
+
     response = _complete(
         client,
         model=EXTRACTION_MODEL,
@@ -291,11 +345,11 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": EXTRACTION_PROMPTS[game]},
-                    {
-                        "type": "image_url",
-                        "image_url": f"data:image/png;base64,{image_b64}",
-                    },
+                    {"type": "text", "text": prompt},
+                    *(
+                        {"type": "image_url", "image_url": f"data:image/png;base64,{b}"}
+                        for b in images
+                    ),
                 ],
             }
         ],
@@ -325,9 +379,12 @@ def parse_image(data: bytes) -> dict:
     model call.
     """
     client = get_client()
-    image_b64 = image_to_png_b64(data)
+    img = open_upload(data)
+    image_b64 = as_png_b64(img)
     game = classify_game(client, image_b64)
-    extracted = extract_results(client, image_b64, game)
+    # Cropped only once the game is known, since only two of them read kills off cards.
+    crops = column_crops(img) if game in derive.CARD_KILL_GAMES else None
+    extracted = extract_results(client, image_b64, game, crops)
 
     panel = extracted.get("panel")
     if panel is not None:

@@ -1,3 +1,29 @@
+# Prefixed to a card-grid game's prompt when the column crops travel with the
+# screenshot. The instructions that follow it describe the whole screen, so this says
+# which of the three images each part of the answer comes from.
+COLUMN_CROP_PREAMBLE = """
+You are given THREE images of the SAME battle-results screen.
+
+- IMAGE 1 is the whole screen. Read everything EXCEPT the unit-card kill counts from
+  it: the verdict, the battle duration, the faction and lord names, the column headers
+  and every commander row.
+- IMAGE 2 is an enlargement of the LEFT side of that same screen. Read the LEFT card
+  column's kill counts from it, and from it alone — it shows those cards far larger
+  than image 1 does. Ignore anything in image 2 that is not a unit card.
+- IMAGE 3 is the same enlargement of the RIGHT side. Read the RIGHT card column's kill
+  counts from it, and from it alone.
+
+The three images show one screen, not three battles, so the answer describes one
+battle. The instructions below describe that screen as a whole; apply them, taking the
+card counts from images 2 and 3 rather than from image 1.
+
+A crop may clip a card at its inner edge, where the column meets the centre of the
+screen. Judge from image 1 how many cards the column holds, and never drop one because
+image 2 or image 3 cut it.
+
+""" + "\n"
+
+
 CLASSIFICATION_PROMPT = """
 Classify this screenshot as exactly one of:
 

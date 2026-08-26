@@ -45,3 +45,36 @@ def test_upscale_factors_are_whole_numbers_and_never_shrink(size, expected):
 def test_unreadable_upload_is_still_rejected():
     with pytest.raises(InvalidImageError):
         image_to_png_b64(b"this is not an image")
+
+
+# ── The card columns, cropped out for their own share of the resolution ───────
+
+from app.ocr import COLUMN_SHARE, column_crops  # noqa: E402
+
+
+def decoded(b64):
+    return Image.open(BytesIO(base64.b64decode(b64))).size
+
+
+def test_each_crop_takes_its_own_edge_of_the_frame():
+    left, right = column_crops(Image.new("RGB", (1360, 765)))
+    # 40% of the width, doubled, and the full height either side.
+    assert decoded(left) == decoded(right) == (int(1360 * COLUMN_SHARE) * 2, 765 * 2)
+
+
+def test_the_two_crops_are_the_two_ends_and_do_not_overlap():
+    """A card counted in both columns would be counted twice."""
+    assert COLUMN_SHARE <= 0.5
+
+    frame = Image.new("RGB", (1000, 400), "black")
+    # A white block in the leftmost tenth, and nothing else.
+    frame.paste(Image.new("RGB", (100, 400), "white"), (0, 0))
+    left, right = column_crops(frame)
+    assert Image.open(BytesIO(base64.b64decode(left))).getextrema()[0][1] == 255
+    assert Image.open(BytesIO(base64.b64decode(right))).getextrema()[0][1] == 0
+
+
+def test_a_crop_is_enlarged_rather_than_merely_cut():
+    """Cutting alone would leave the digits the size they already were."""
+    left, _ = column_crops(Image.new("RGB", (1360, 765)))
+    assert decoded(left)[1] > 765
