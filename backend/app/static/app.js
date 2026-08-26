@@ -294,8 +294,7 @@ function renderScoreboard(envelope) {
   const note = document.getElementById('scoreboard-note');
   scoreRows.innerHTML = '';
   if (!rows.length) {
-    note.textContent = 'nothing read yet';
-    scoreRows.appendChild(emptyScoreRow('every player this panel can score lands here'));
+    note.textContent = '';
     return;
   }
 
@@ -359,13 +358,6 @@ function scoreBar(score, best) {
   return bar;
 }
 
-function emptyScoreRow(text) {
-  const line = el('div', 'row r-score empty');
-  line.append(el('span'), el('span', 'who', text), el('span'), el('span'), el('span'));
-  return line;
-}
-
-
 // The game the reader settled on, lit in the row of supported titles.
 function markGame(game) {
   gameChips.querySelectorAll('span').forEach((chip) => {
@@ -388,7 +380,7 @@ async function renderRank(envelope, score) {
 
   drawRank(others, score);
 
-  if (score === null) { rankLine.textContent = 'no score to rank'; return; }
+  if (score === null) { rankLine.textContent = ''; return; }
   if (!others.length) {
     rankLine.textContent = `first ${shortGame(game)} battle on record`;
     return;
@@ -554,10 +546,9 @@ function clearResult() {
   modalImg.removeAttribute('src');
 
   parseTitle.textContent = 'Last parse';
-  parseMeta.textContent = 'nothing read yet';
-  document.getElementById('scoreboard-note').textContent = 'nothing read yet';
+  parseMeta.textContent = '';
+  document.getElementById('scoreboard-note').textContent = '';
   scoreRows.innerHTML = '';
-  scoreRows.appendChild(emptyScoreRow('every player this panel can score lands here'));
   markGame(null);
 
   twinMount.hidden = true;
@@ -571,7 +562,7 @@ function clearResult() {
 
   submitterStatus.textContent = '';
   submitterStatus.className = 'submitter-status';
-  rankLine.textContent = 'no battle to rank yet';
+  rankLine.textContent = '';
   rankChart.replaceChildren();
 }
 
