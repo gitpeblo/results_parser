@@ -201,6 +201,54 @@ def stats_from_answer(answer: dict) -> dict:
     }
 
 
+# Every field name whose value is a count. Everything else a panel holds — column
+# labels, group headings, faction and lord names, the verdict, the clock, which side
+# a row's cards are on — is text, and text is carried through exactly as the panel
+# wrote it.
+NUMERIC_FIELDS = frozenset(
+    {
+        "men_deployed",
+        "men_lost",
+        "men_remaining",
+        "enemies_killed",
+        "prisoners",
+        "skill_rating",
+        "rating_change",
+    }
+)
+
+
+def _coerce(value, key=None):
+    """Walk one transcribed value, coercing counts and leaving everything else alone.
+
+    The key travels down through lists, so a grid's rows of card kills are coerced by
+    the name of the field holding them rather than by their own position.
+    """
+    if isinstance(value, dict):
+        return {name: _coerce(cell, name) for name, cell in value.items()}
+    if isinstance(value, list):
+        return [_coerce(item, key) for item in value]
+    if key in NUMERIC_FIELDS or key == "grid":
+        return None if value is None else int(value)
+    return value
+
+
+def coerce_panel(answer: dict) -> dict:
+    """Shape one transcribed panel, coercing its counts to int or None.
+
+    Only types are touched, and only for the fields that hold counts. A cell the model
+    could not read stays null instead of becoming 0, so an unreadable value keeps
+    looking unread.
+
+    Unlike stats_from_answer, this keeps every key the model returned. Clipping the
+    answer to a known field list is a quiet decision about what the model is allowed to
+    have seen, and a twin cannot be drawn from an answer that has been trimmed.
+    """
+    if not isinstance(answer, dict):
+        raise ExtractionError(f"Model response is not a panel object: {answer!r}")
+    return _coerce(answer)
+
+
 def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
     """Read one screenshot's numbers off the image.
 
