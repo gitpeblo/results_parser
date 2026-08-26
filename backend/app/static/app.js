@@ -553,7 +553,7 @@ function fillModal(envelope) {
 
 // The bar says a read is under way; the seconds say how long it has been under way.
 // Neither claims to know how much is left, because nothing here does.
-const READING = 'The scribes are counting the fallen…';
+const READING = 'Counting the fallen';
 let progressTimer = null;
 
 function startProgress() {
@@ -565,7 +565,7 @@ function startProgress() {
   progress.hidden = false;
   progressTimer = setInterval(() => {
     const seconds = Math.round((performance.now() - started) / 1000);
-    progressNote.textContent = `${READING} ${seconds}s`;
+    progressNote.textContent = `${READING} \u00b7 ${seconds}s`;
   }, 1000);
 }
 

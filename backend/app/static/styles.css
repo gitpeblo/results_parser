@@ -4,7 +4,19 @@
    under a scrim — a gradient, or a filter with brightness below 1 — because without
    one the text on top of it is unreadable. Keep the scrims. */
 
+/* Two faces and three jobs. Barlow Condensed, uppercase and widely tracked, LABELS a
+   thing — headings, column heads, the name of a group. JetBrains Mono carries
+   anything read as DATA, and its quiet form carries meta. Nothing else is used, and
+   nothing sits between these sizes: the twin and the scoreboard drifted to their own
+   trackings and line heights before this was written down. */
 :root {
+  --label: 600 12px/1 "Barlow Condensed", sans-serif;
+  --label-sm: 400 10px/1 "Barlow Condensed", sans-serif;
+  --track: 0.2em;
+  --data: 400 13px/1.8 "JetBrains Mono", monospace;
+  --data-sm: 400 11px/1.6 "JetBrains Mono", monospace;
+  --meta: 400 10px/1.4 "JetBrains Mono", monospace;
+
   --ink: #0d0b09;
   --accent: #e07a34;
   --accent-lit: #f0a163;
@@ -496,7 +508,7 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
   100% { transform: translateX(263%); }
 }
 .progress-line { display: flex; align-items: center; gap: 9px; }
-#status { font: 400 11px/1.4 "JetBrains Mono", monospace; color: var(--text-2); }
+#status { font: var(--data-sm); color: var(--text-2); }
 #status.error { color: #e6705f; }
 #status.working { color: var(--text-2); }
 
@@ -744,46 +756,47 @@ pre {
 .twin-three { display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px; align-items: start; }
 .twin-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.twin-faction { font: 600 12px/1.2 'Barlow Condensed', sans-serif;
-  letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
-.twin-lord { font: 400 11px/1.2 'Barlow Condensed', sans-serif; opacity: .6; }
+.twin-faction { font: var(--label); letter-spacing: var(--track);
+  text-transform: uppercase; color: #d9c3a5; }
+.twin-lord { font: var(--meta); color: var(--text-2); }
 /* A card slot is sized to the widest count it has to hold, not to a share of the
    row, so a grid beside a table takes only the width its digits need. */
 .twin-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, auto));
   gap: 2px; }
-.twin-slot { font: 400 11px/1.6 'JetBrains Mono', monospace; text-align: right;
-  padding: 0 4px; background: rgba(255, 255, 255, .05); border-radius: 2px; }
+.twin-slot { font: var(--data-sm); text-align: right; padding: 0 4px;
+  background: rgba(255, 255, 255, .05); border-radius: 2px; }
 /* An empty card slot holds its column so the row below lines up under the cards. */
 .twin-empty { background: none; }
 .twin-centre { min-width: 0; }
 .twin-block { margin-bottom: 12px; }
-.twin-mark { font: 600 11px/1.6 'Barlow Condensed', sans-serif;
-  letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.twin-mark { font: var(--label-sm); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--text-2); }
 .twin-head, .twin-row { display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(var(--numcols, 3), auto);
   gap: 12px; align-items: baseline; }
-.twin-head { font: 600 11px/1.8 'Barlow Condensed', sans-serif;
-  letter-spacing: .06em; opacity: .6; }
-.twin-row { font: 400 12px/1.8 'JetBrains Mono', monospace; }
+.twin-head { font: var(--label-sm); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--text-2); padding-bottom: 3px; }
+.twin-row { font: var(--data-sm); }
 /* The row the panel outlines: the army whose cards fill one of the side columns. */
 .twin-shown { outline: 1px solid rgba(120, 200, 255, .5); outline-offset: 1px;
   border-radius: 2px; }
 .twin-name { min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
 .twin-num { text-align: right; font-variant-numeric: tabular-nums; }
-.twin-verdict { font: 600 14px/1.3 'Barlow Condensed', sans-serif;
-  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
-.twin-duration { font: 400 11px/1.4 'JetBrains Mono', monospace; opacity: .6; }
+.twin-verdict { font: var(--label); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--text); margin-bottom: 8px; }
+.twin-duration { font: var(--meta); color: var(--text-2); }
 /* One frame, blocks divided in place — Medieval 2's shape, and the one Rome and
    Napoleon will take. The header is drawn once for the whole table, not per block. */
 .twin-single .twin-block { margin-bottom: 0; }
-.twin-title { font: 600 12px/1.6 'Barlow Condensed', sans-serif;
-  letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.twin-title { font: var(--label-sm); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--text-2); }
 /* The bare rule that is the whole of Medieval 2's team division. */
 .twin-rule { border-top: 1px solid var(--line); margin: 8px 0; }
 /* A group's own name for itself, where the panel gives it one. */
-.twin-group { font: 600 11px/1.9 'Barlow Condensed', sans-serif;
-  letter-spacing: .05em; opacity: .8; border-bottom: 1px solid var(--line); }
+.twin-group { font: var(--label-sm); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--text-2);
+  border-bottom: 1px solid var(--line); padding-bottom: 2px; }
 /* Shogun 2 heads its panel with one strip holding the verdict and the clock, and
    frames each block on its own. */
 .twin-strip { display: flex; align-items: baseline; justify-content: space-between;
@@ -793,12 +806,12 @@ pre {
 .twin-framed .twin-group { border-bottom: none; }
 /* Napoleon's tab strip, and the marker its gutter puts beside each team's rows. */
 .twin-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
-.twin-tab { font: 600 11px/1.8 'Barlow Condensed', sans-serif; letter-spacing: .06em;
-  text-transform: uppercase; padding: 0 8px; border: 1px solid var(--line);
-  opacity: .5; }
+.twin-tab { font: var(--label-sm); letter-spacing: var(--track);
+  text-transform: uppercase; padding: 3px 8px; border: 1px solid var(--line);
+  color: var(--text-2); }
 .twin-tab-on { opacity: 1; border-color: var(--accent); color: var(--accent-lit); }
-.twin-gutter { font: 600 11px/1.9 'Barlow Condensed', sans-serif;
-  letter-spacing: .05em; opacity: .7; }
+.twin-gutter { font: var(--label-sm); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--text-2); }
 
 /* ── The scoreboard ───────────────────────────────────────────────────────────
    What the twin above it says each player's battle was worth. Separate from the
@@ -810,11 +823,10 @@ pre {
    four lines rather than six. */
 .scoreboard-head .mi { margin-top: 4px; line-height: 1.5; }
 .r-score { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 132px 64px;
-  gap: 12px; align-items: baseline; padding: 4px 0;
-  font: 400 13px/1.8 'JetBrains Mono', monospace; }
+  gap: 12px; align-items: baseline; padding: 4px 0; font: var(--data); }
 .r-score .mark { color: var(--accent); }
 .r-score .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.r-score .terms { font-size: 12px; opacity: .55; text-align: right;
+.r-score .terms { font: var(--data-sm); color: var(--text-3); text-align: right;
   font-variant-numeric: tabular-nums; }
 .r-score .val { text-align: right; font-variant-numeric: tabular-nums;
   color: var(--accent-lit); font-size: 15px; font-weight: 700; }
@@ -836,6 +848,9 @@ pre {
 .panel-head #progress:not([hidden]) { flex: 1 1 auto; min-width: 0; display: flex;
   align-items: center; gap: 10px; }
 .panel-head #progress .bar { flex: 0 0 120px; height: 3px; }
+.panel-head #progress-note { font: var(--label-sm); letter-spacing: var(--track);
+  text-transform: uppercase; color: var(--text-2); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
 .panel-head .progress-line { display: flex; align-items: center; gap: 6px;
   min-width: 0; }
 .panel-head #fencing { flex: 0 0 auto; }
