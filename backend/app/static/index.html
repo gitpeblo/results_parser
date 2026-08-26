@@ -153,13 +153,9 @@
                   <div id="card-rows"></div>
                 </div>
                 <div class="record-actions">
-                  <details id="panel-json-block" hidden>
-                    <summary>Panel JSON</summary><pre id="panel-json"></pre>
-                  </details>
-                  <details id="stats-json-block" hidden>
-                    <summary>Stats JSON</summary><pre id="stats-json"></pre>
-                  </details>
-                  <details><summary>Report JSON</summary><pre id="report-json"></pre></details>
+                  <button type="button" class="gtab json-open" data-json="panel" hidden>Panel JSON</button>
+                  <button type="button" class="gtab json-open" data-json="stats" hidden>Stats JSON</button>
+                  <button type="button" class="gtab json-open" data-json="report" hidden>Report JSON</button>
                 </div>
               </div>
             </div>
@@ -181,6 +177,15 @@
   <div class="modal-inner">
     <button type="button" class="modal-close" id="modal-close" aria-label="Close">&times;</button>
     <!-- The inspector: the screenshot at size, and the twin of it, side by side. -->
+    <!-- The record as it is actually stored, for anyone who wants the whole of it. -->
+    <div class="modal-json" id="modal-json" hidden>
+      <div class="group-head">
+        <span class="hd" id="json-title"></span>
+        <span class="meta" id="json-note"></span>
+      </div>
+      <pre id="json-body"></pre>
+    </div>
+
     <div class="modal-inspect" id="modal-inspect" hidden>
       <div class="modal-shot" id="modal-shot">
         <img id="modal-img" alt="Submitted battle screenshot, full size" draggable="false">

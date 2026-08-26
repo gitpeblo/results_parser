@@ -23,6 +23,9 @@ const gameChips = document.getElementById('games');
 const thumb = document.getElementById('thumb');
 const thumbImg = thumb.querySelector('img');
 const modal = document.getElementById('modal');
+const modalInspect = document.getElementById('modal-inspect');
+const modalJson = document.getElementById('modal-json');
+const jsonButtons = [...document.querySelectorAll('.json-open')];
 const modalShot = document.getElementById('modal-shot');
 const modalImg = document.getElementById('modal-img');
 const modalTwin = document.getElementById('modal-twin-mount');
@@ -49,16 +52,45 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files.length) upload(fileInput.files[0]);
 });
 
-// The thumbnail opens the screenshot beside its twin. Nothing else opens the modal:
-// the scores and the picking of a submitter are on the page.
-thumb.addEventListener('click', (e) => { e.preventDefault(); if (current) openModal(); });
+// The thumbnail opens the screenshot beside its twin; a JSON button opens the record
+// as it is actually stored. The scores and the picking of a submitter stay on the page.
+thumb.addEventListener('click', (e) => { e.preventDefault(); openModal('inspect'); });
+jsonButtons.forEach((button) => {
+  button.addEventListener('click', () => openModal('json', button.dataset.json));
+});
 document.getElementById('modal-close').addEventListener('click', closeModal);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
-function openModal() {
+// What each button shows, and what to call it. A record read before the twin existed
+// has no panel to show, and one read before the table was transcribed has no stats,
+// so a button appears only when its structure does.
+const JSON_VIEWS = {
+  panel: { title: 'Panel JSON', of: (e) => e.panel,
+           note: 'the screen as the reader transcribed it' },
+  stats: { title: 'Stats JSON', of: (e) => e.stats,
+           note: 'the panel projected into rows' },
+  report: { title: 'Report JSON', of: (e) => e.report,
+            note: 'what this battle is stored as' },
+};
+
+function openModal(mode, which) {
   if (!current) return;
-  fillInspect(current);
+  const view = mode === 'json' ? JSON_VIEWS[which] : null;
+  if (mode === 'json' && (!view || !view.of(current))) return;
+
+  modalInspect.hidden = mode !== 'inspect';
+  modalJson.hidden = mode !== 'json';
+  modal.classList.toggle('wide', mode === 'inspect');
+  modal.setAttribute('aria-label', mode === 'inspect'
+    ? 'The screenshot beside the parsed record' : `${view.title} for this battle`);
+
+  if (mode === 'inspect') fillInspect(current);
+  else {
+    document.getElementById('json-title').textContent = view.title;
+    document.getElementById('json-note').textContent = view.note;
+    document.getElementById('json-body').innerHTML = colorizeJson(view.of(current));
+  }
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
   document.getElementById('modal-close').focus();
@@ -275,14 +307,11 @@ function renderRecord(envelope) {
   if (drawable) renderTwin(game, panel, twinMount);
   else renderCardRows(envelope, legacyRows);
 
-  // The JSON blocks moved out of the modal with the record, so the record fills them.
-  document.getElementById('panel-json-block').hidden = !panel;
-  if (panel) document.getElementById('panel-json').innerHTML = colorizeJson(panel);
-  document.getElementById('stats-json-block').hidden = !envelope.stats;
-  if (envelope.stats) {
-    document.getElementById('stats-json').innerHTML = colorizeJson(envelope.stats);
-  }
-  document.getElementById('report-json').innerHTML = colorizeJson(envelope.report);
+  // A button for each structure this record actually has, and none for the ones it
+  // does not: a record read before the twin existed carries no panel.
+  jsonButtons.forEach((button) => {
+    button.hidden = !JSON_VIEWS[button.dataset.json].of(envelope);
+  });
 }
 
 
@@ -556,9 +585,7 @@ function clearResult() {
   legacyTable.hidden = true;
   legacyRows.innerHTML = '';
 
-  document.getElementById('panel-json-block').hidden = true;
-  document.getElementById('stats-json-block').hidden = true;
-  document.getElementById('report-json').textContent = '';
+  jsonButtons.forEach((button) => { button.hidden = true; });
 
   submitterStatus.textContent = '';
   submitterStatus.className = 'submitter-status';

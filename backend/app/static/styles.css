@@ -4,6 +4,12 @@
    under a scrim — a gradient, or a filter with brightness below 1 — because without
    one the text on top of it is unreadable. Keep the scrims. */
 
+/* The hidden attribute means not rendered, and no layout rule may outvote it. Any
+   rule giving an element a display — flex on the progress bar, flex on a modal pane —
+   otherwise wins on specificity and the element shows through its own hidden. That
+   has cost two bugs; this is the one place to stop it. */
+[hidden] { display: none !important; }
+
 /* Two faces and three jobs. Barlow Condensed, uppercase and widely tracked, LABELS a
    thing — headings, column heads, the name of a group. JetBrains Mono carries
    anything read as DATA, and its quiet form carries meta. Nothing else is used, and
@@ -845,7 +851,7 @@ pre {
    The progress used to sit under the dropzone, which put it a panel away from the
    card it was filling. It takes the title's place while a read is under way, and
    the title says "Parsed" once one has landed. */
-.panel-head #progress:not([hidden]) { flex: 1 1 auto; min-width: 0; display: flex;
+.panel-head #progress { flex: 1 1 auto; min-width: 0; display: flex;
   align-items: center; gap: 10px; }
 .panel-head #progress .bar { flex: 0 0 120px; height: 3px; }
 .panel-head #progress-note { font: var(--label-sm); letter-spacing: var(--track);
@@ -874,3 +880,10 @@ pre {
 .rank .bin-here { fill: var(--accent); }
 .rank .here { stroke: var(--accent-lit); stroke-width: 1.5; }
 .rank .floor { stroke: var(--line); stroke-width: 1; }
+
+/* The stored record, read as JSON. Narrower than the inspector, being one column. */
+.modal-json { flex: 1 1 auto; min-width: 0; padding: 16px 18px;
+  overflow: auto; max-height: calc(100vh - 48px); }
+.modal-json .group-head { padding-right: 26px; margin-bottom: 10px; }
+.modal-json pre { margin: 0; font: var(--data-sm); color: var(--text-2);
+  white-space: pre; overflow-x: auto; }
