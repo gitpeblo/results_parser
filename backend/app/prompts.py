@@ -736,14 +736,10 @@ Transcribe EVERY block into "blocks", and EVERY row of every block into its "row
   the last row of a block. That space is padding, not a missing commander: never emit
   a row for it, and never pad one block out to match another's size;
 - emit the rows in the order they appear on screen, top row first within a block;
-- "player": the commander name as written, verbatim, including any clan tag,
-  punctuation, digits or symbols;
+- "player": the commander name COPIED CHARACTER BY CHARACTER off the panel, under
+  the rules below — this panel's small text makes a name easy to tidy by accident;
 - a long name may WRAP onto two lines inside its row. That is ONE name: join the
   lines with a single space and emit one row for it;
-- a long name may also be CUT SHORT by the panel, with or without a trailing
-  ellipsis. Transcribe exactly the characters shown, keeping the ellipsis if one is
-  drawn. Never complete, guess or extend a name that the panel cut off, and never
-  substitute the faction name from a column header;
 - "men_deployed": that row's deployed / placed / initial / starting strength;
 - "men_lost": that row's losses / casualties;
 - "men_remaining": that row's survivors / remaining troops;
@@ -755,6 +751,37 @@ Transcribe EVERY block into "blocks", and EVERY row of every block into its "row
 - if a numeric cell is absent or unreadable, emit null. Never substitute 0;
 - block order describes POSITION ONLY. No block is "friendly" and no block is
   "enemy" — that is decided later, outside this transcription.
+
+COPYING A NAME
+
+A player name is a STRING OF CHARACTERS, not a phrase to be understood. Copy the
+glyphs you see, in order, and change nothing. These names are chosen by players: they
+carry underscores, brackets, digits, mixed case and misspellings on purpose, and every
+one of those is part of the name.
+
+Six ways a name gets damaged, all of them wrong:
+
+- an UNDERSCORE read as a space. "_" is a character. "(Arm)_Katragon" has an
+  underscore between ")" and "K", and "(Arm) Katragon" is a different name;
+- BRACKETS altered. "(" and ")" are round brackets. Never write ")" as ".)", never add
+  a full stop, and never turn "(Arm)" into "(Arm.)";
+- a SPELLING corrected. If the panel reads "Zorcastrian", the name IS "Zorcastrian".
+  Do not repair it to "Zoroastrian" because that is the real-world word. A name that
+  looks misspelt is simply spelt that way;
+- CAPITALISATION tidied. "the_legionnair" begins with a lower-case "t" and keeps it.
+  Never capitalise a word because it looks as though it should be;
+- a CUT-OFF name completed. The panel truncates a long name, with or without a
+  trailing ellipsis. "the_legionnair" is the whole of what is drawn, so
+  "the_legionnaire" and "the_Legionnaire" are both wrong: they add a letter that is
+  not on screen. Transcribe exactly the characters drawn, keep the ellipsis if one is
+  drawn, and add nothing after it;
+- a BRACKET closed that the panel never closed. "King_(IM..." ends there. Do not
+  supply the ")" you expect to follow.
+
+Never substitute the faction name from a column header for a name you find hard to
+read. Before emitting a name, read it back against the panel one character at a time
+and ask of each glyph: is this actually drawn? A name you had to reason about is a
+name you have changed.
 
 "cards" — WHICH ROW OWNS A SIDE PANEL
 
@@ -808,13 +835,16 @@ FINAL VERIFICATION:
 11. No card value, and no tooltip value, appears in a block row.
 12. Field identification is based on semantic meaning in the screenshot language, not
     on any single hard-coded label.
-13. "columns" holds one entry per column the block header shows, in header order,
+13. Every name is character-for-character what the panel draws: underscores kept as
+    underscores, brackets unaltered, spelling and capitalisation untouched, and no
+    truncated name completed.
+14. "columns" holds one entry per column the block header shows, in header order,
     including the name column, with every label verbatim in the screenshot's language.
-14. Exactly one row per block carries a "cards" value, or none at all if no row in
+15. Exactly one row per block carries a "cards" value, or none at all if no row in
     that block is paler than its neighbours. Two rows in one block may never both
     carry one.
-15. "mark" is "victor", "defeated" or null.
-16. "verdict" is the centre panel's header text verbatim and "duration" the clock at
+16. "mark" is "victor", "defeated" or null.
+17. "verdict" is the centre panel's header text verbatim and "duration" the clock at
     its foot; neither is invented when absent.
 
 Return JSON only.
