@@ -435,6 +435,22 @@ Do NOT report:
 - tooltip or pop-up values;
 - any unrelated UI number.
 
+ENGLISH RENDERINGS OF THE PANEL'S OWN WORDS
+
+The panel's chrome is written in the screenshot's language. Report it TWICE: verbatim
+under its own key, and rendered into English under the same key with "_en" appended.
+
+- "verdict_en": the verdict, in English;
+- "title_en": the caption above the columns, in English;
+- use Total War's own English wording where you know it — "Clear Defeat" for "KLARE
+  NIEDERLAGE", "Close Victory" for "Knapper Sieg", "Battle Results" for
+  "Schlachtresultate";
+- where a verbatim value is null, its "_en" is null too. Never invent one;
+- where the panel is ALREADY English, the "_en" value repeats it rather than being
+  left out;
+- this is the ONLY translation asked for anywhere. Player names, faction names and
+  lord names are never translated — they are names, not words.
+
 FINAL VERIFICATION:
 
 1. Every player row visible in the table appears exactly once in "rows".
@@ -447,6 +463,9 @@ FINAL VERIFICATION:
 8. "columns" holds one entry per column the table shows, in the table's order, with
    the unheaded name column first and every other label verbatim.
 9. A two-line header is one label, not two columns.
+
+10. "verdict_en" and "title_en" say in English exactly what their verbatim counterparts say,
+    and are null exactly where those are.
 
 Return JSON only.
 """
@@ -592,6 +611,22 @@ Do NOT report:
 - tooltip or pop-up values;
 - any unrelated UI number.
 
+ENGLISH RENDERINGS OF THE PANEL'S OWN WORDS
+
+The panel's chrome is written in the screenshot's language. Report it TWICE: verbatim
+under its own key, and rendered into English under the same key with "_en" appended.
+
+- "verdict_en": the verdict on its hanging sign, in English;
+- "tabs_en": the tab names, in the same order as "tabs", in English;
+- use Total War's own English wording where you know it — "Clear Defeat" for "KLARE
+  NIEDERLAGE", "Close Victory" for "Knapper Sieg", "Battle Results" for
+  "Schlachtresultate";
+- where a verbatim value is null, its "_en" is null too. Never invent one;
+- where the panel is ALREADY English, the "_en" value repeats it rather than being
+  left out;
+- this is the ONLY translation asked for anywhere. Player names, faction names and
+  lord names are never translated — they are names, not words.
+
 FINAL VERIFICATION:
 
 1. Every player row visible in the table appears exactly once in "rows", flat, in
@@ -613,6 +648,9 @@ FINAL VERIFICATION:
     including the achievements column, with every label verbatim.
 12. "tabs" holds every tab above the table and "active_tab" names the one shown.
 13. "rating_change" keeps its sign: negative for a loss of rating.
+
+14. "verdict_en" and "tabs_en" say in English exactly what their verbatim counterparts say,
+    and are null exactly where those are.
 
 Return JSON only.
 """
@@ -760,6 +798,21 @@ Do NOT report:
 - tooltip or pop-up values;
 - any unrelated UI number.
 
+ENGLISH RENDERINGS OF THE PANEL'S OWN WORDS
+
+The panel's chrome is written in the screenshot's language. Report it TWICE: verbatim
+under its own key, and rendered into English under the same key with "_en" appended.
+
+- "verdict_en": the verdict in the header strip, in English;
+- use Total War's own English wording where you know it — "Clear Defeat" for "KLARE
+  NIEDERLAGE", "Close Victory" for "Knapper Sieg", "Battle Results" for
+  "Schlachtresultate";
+- where a verbatim value is null, its "_en" is null too. Never invent one;
+- where the panel is ALREADY English, the "_en" value repeats it rather than being
+  left out;
+- this is the ONLY translation asked for anywhere. Player names, faction names and
+  lord names are never translated — they are names, not words.
+
 FINAL VERIFICATION:
 
 1. Every player row visible inside the results panel appears exactly once, in its
@@ -780,6 +833,9 @@ FINAL VERIFICATION:
    label verbatim, and the name column's own header reported rather than null.
 9. Column identification is based on semantic meaning in the screenshot language, not
    on any single hard-coded label.
+
+10. "verdict_en" say in English exactly what their verbatim counterparts say,
+    and are null exactly where those are.
 
 Return JSON only.
 """
@@ -1005,6 +1061,21 @@ Do NOT report:
 - tooltip or pop-up values;
 - any unrelated UI number.
 
+ENGLISH RENDERINGS OF THE PANEL'S OWN WORDS
+
+The panel's chrome is written in the screenshot's language. Report it TWICE: verbatim
+under its own key, and rendered into English under the same key with "_en" appended.
+
+- "verdict_en": the verdict heading the centre panel, in English;
+- use Total War's own English wording where you know it — "Clear Defeat" for "KLARE
+  NIEDERLAGE", "Close Victory" for "Knapper Sieg", "Battle Results" for
+  "Schlachtresultate";
+- where a verbatim value is null, its "_en" is null too. Never invent one;
+- where the panel is ALREADY English, the "_en" value repeats it rather than being
+  left out;
+- this is the ONLY translation asked for anywhere. Player names, faction names and
+  lord names are never translated — they are names, not words.
+
 FINAL VERIFICATION:
 
 1. Every visible unit card in the LEFT column contributes exactly one entry to "left"."grid".
@@ -1033,6 +1104,9 @@ FINAL VERIFICATION:
 16. "mark" is "victor", "defeated" or null.
 17. "verdict" is the centre panel's header text verbatim and "duration" the clock at
     its foot; neither is invented when absent.
+
+18. "verdict_en" say in English exactly what their verbatim counterparts say,
+    and are null exactly where those are.
 
 Return JSON only.
 """
@@ -1195,6 +1269,22 @@ Do NOT report:
 - tooltip or pop-up values;
 - any unrelated UI number.
 
+ENGLISH RENDERINGS OF THE PANEL'S OWN WORDS
+
+The panel's chrome is written in the screenshot's language. Report it TWICE: verbatim
+under its own key, and rendered into English under the same key with "_en" appended.
+
+- "verdict_en": the verdict in its box, in English;
+- "title_en": the heading above that box, in English;
+- use Total War's own English wording where you know it — "Clear Defeat" for "KLARE
+  NIEDERLAGE", "Close Victory" for "Knapper Sieg", "Battle Results" for
+  "Schlachtresultate";
+- where a verbatim value is null, its "_en" is null too. Never invent one;
+- where the panel is ALREADY English, the "_en" value repeats it rather than being
+  left out;
+- this is the ONLY translation asked for anywhere. Player names, faction names and
+  lord names are never translated — they are names, not words.
+
 FINAL VERIFICATION:
 
 1. Every player row visible in the panel appears exactly once, in its own group.
@@ -1214,6 +1304,9 @@ FINAL VERIFICATION:
 10. "columns" holds one entry per column the panel shows, in the panel's order, with
     the unheaded name column first and every other label verbatim.
 11. A two-line header is one label, not two columns.
+
+12. "verdict_en" and "title_en" say in English exactly what their verbatim counterparts say,
+    and are null exactly where those are.
 
 Return JSON only.
 """

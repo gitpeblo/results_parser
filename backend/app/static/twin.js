@@ -88,6 +88,21 @@ function keepOriginal(node, original) {
   return node;
 }
 
+// A piece of the panel's chrome, in English. The reader returns its own words under
+// `key` and an English rendering under `key_en`; where it could give no English the
+// panel's words stand, since a blank line says less than a foreign one.
+function chrome(panel, key) {
+  const own = panel[key];
+  const english = panel[`${key}_en`];
+  return { text: english || own || null, original: english && own !== english ? own : null };
+}
+
+function chromeNode(panel, key, className) {
+  const { text, original } = chrome(panel, key);
+  if (!text) return null;
+  return keepOriginal(el('div', className, text), original);
+}
+
 // The block's own header row, in the panel's order. A column the twin has no English
 // word for keeps the panel's, and a header the panel leaves blank stays blank.
 function twinHeader(columns) {
@@ -180,9 +195,8 @@ function twinBlock(block, columns, options = {}) {
 // rather than refusing to draw.
 function twinCentre(panel, layout) {
   const centre = el('div', 'twin-centre');
-  if (layout.verdict && panel.verdict) {
-    centre.appendChild(el('div', 'twin-verdict', panel.verdict));
-  }
+  const verdict = layout.verdict && chromeNode(panel, 'verdict', 'twin-verdict');
+  if (verdict) centre.appendChild(verdict);
   const columns = Array.isArray(panel.columns) ? panel.columns : [];
   // The name column takes the free space; the rest are sized to their numbers.
   centre.style.setProperty('--numcols', Math.max(columns.length - 1, 1));
@@ -213,25 +227,27 @@ function twinSingle(panel, layout) {
   // The tab strip above the table, with the one actually showing lit.
   if (layout.tabs && Array.isArray(panel.tabs)) {
     const tabs = el('div', 'twin-tabs');
-    panel.tabs.forEach((name) => {
-      tabs.appendChild(el('span',
-        name === panel.active_tab ? 'twin-tab twin-tab-on' : 'twin-tab', name));
+    const english = Array.isArray(panel.tabs_en) ? panel.tabs_en : [];
+    panel.tabs.forEach((name, i) => {
+      const shown = english[i] || name;
+      const tab = el('span',
+        name === panel.active_tab ? 'twin-tab twin-tab-on' : 'twin-tab', shown);
+      tabs.appendChild(keepOriginal(tab, shown !== name ? name : null));
     });
     frame.appendChild(tabs);
   }
   // One strip carrying the verdict and the clock, the way Shogun 2 heads its panel.
   if (layout.strip) {
     const strip = el('div', 'twin-strip');
-    strip.appendChild(el('span', 'twin-verdict', panel.verdict || '—'));
+    const { text, original } = chrome(panel, 'verdict');
+    strip.appendChild(keepOriginal(el('span', 'twin-verdict', text || '—'), original));
     if (panel.duration) strip.appendChild(el('span', 'twin-duration', panel.duration));
     frame.appendChild(strip);
   }
-  if (layout.verdict && panel.verdict) {
-    frame.appendChild(el('div', 'twin-verdict', panel.verdict));
-  }
-  if (layout.title && panel.title) {
-    frame.appendChild(el('div', 'twin-title', panel.title));
-  }
+  const verdict = layout.verdict && chromeNode(panel, 'verdict', 'twin-verdict');
+  if (verdict) frame.appendChild(verdict);
+  const title = layout.title && chromeNode(panel, 'title', 'twin-title');
+  if (title) frame.appendChild(title);
   const columns = Array.isArray(panel.columns) ? panel.columns : [];
   frame.style.setProperty('--numcols', Math.max(columns.length - 1, 1));
   frame.appendChild(twinHeader(columns));

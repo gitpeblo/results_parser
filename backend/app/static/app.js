@@ -94,7 +94,7 @@ function fillInspect(envelope) {
   const stats = envelope.stats;
   document.getElementById('inspect-game').textContent = game;
   document.getElementById('inspect-outcome').textContent =
-    [stats && stats.outcome, stats && stats.duration].filter(Boolean).join(' · ');
+    [outcomeText(envelope), stats && stats.duration].filter(Boolean).join(' · ');
 
   const drawable = Boolean(panel) && twinSupports(game);
   modalTwin.hidden = !drawable;
@@ -404,11 +404,20 @@ async function renderRank(envelope, score) {
     + `${others.length === 1 ? '' : 's'}${z === null ? '' : ` · z ${fmtSigned(z, 2)}`}`;
 }
 
+// The verdict as the page should print it: English where the reader rendered one,
+// and the panel's own words otherwise. stats.outcome stays verbatim, being the
+// transcription rather than a caption.
+function outcomeText(envelope) {
+  const panel = envelope.panel;
+  if (panel && (panel.verdict_en || panel.verdict)) return panel.verdict_en || panel.verdict;
+  return (envelope.stats && envelope.stats.outcome) || null;
+}
+
 function renderMeta(envelope) {
   const stats = envelope.stats;
   parseMeta.textContent = [
     shortGame(envelope.report.game),
-    stats && stats.outcome,
+    outcomeText(envelope),
     stats && stats.duration,
     lastReadSeconds === null ? null : `read in ${lastReadSeconds.toFixed(1)}s`,
   ].filter(Boolean).join(' · ');
@@ -478,7 +487,7 @@ function fillModal(envelope) {
   document.getElementById('modal-game').textContent = envelope.report.game;
   // The panel's own verdict, and — for a game that times the battle — its clock.
   document.getElementById('meta-outcome').textContent =
-    [stats && stats.outcome, stats && stats.duration].filter(Boolean).join(' · ');
+    [outcomeText(envelope), stats && stats.duration].filter(Boolean).join(' · ');
   renderCardRows(envelope, pickerRows);
 }
 
