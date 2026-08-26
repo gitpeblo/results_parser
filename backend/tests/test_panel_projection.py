@@ -276,3 +276,78 @@ def test_medieval2_kills_come_from_the_submitters_own_row():
     assert report["player"] == "(Arm)_Pdawg"
     assert report["total_killed"] == 982
     assert report["total_deployed"] == 3452
+
+
+# ── Rome: one frame, groups under headings that name whose army they are ──────
+
+ROME = "Rome Total War"
+
+# RTW_1, the only sample carrying all three headings. An ally fights on the
+# submitter's side, so own and allied both project to team 1 — which is what makes
+# Rome's split semantic rather than positional.
+RTW_1 = {
+    "title": "Schlachtresultate",
+    "verdict": "NORMALER SIEG",
+    "columns": [
+        {"label": None, "field": "player"},
+        {"label": "Einges. Männer", "field": "men_deployed"},
+        {"label": "Besiegte Gegner", "field": "enemies_killed"},
+        {"label": "Überlebende", "field": "men_remaining"},
+    ],
+    "groups": [
+        {"heading": "Eure Armee", "role": "own", "rows": [
+            {"player": "(Arm)_Katragon", "men_deployed": 845,
+             "enemies_killed": 415, "men_remaining": 249}]},
+        {"heading": "Verbündete Armee", "role": "allied", "rows": [
+            {"player": "(Arm)_HMS Artibella", "men_deployed": 761,
+             "enemies_killed": 602, "men_remaining": 386}]},
+        {"heading": "Gegnerische Armeen", "role": "enemy", "rows": [
+            {"player": "(Arm)_Necromancer from Enroth", "men_deployed": 662,
+             "enemies_killed": 797, "men_remaining": 40},
+            {"player": "elpaseante", "men_deployed": 430,
+             "enemies_killed": 314, "men_remaining": 25}]},
+    ],
+}
+
+
+def test_an_ally_lands_on_the_submitters_own_team():
+    teams = [row["team"] for row in rows_from_panel(ROME, RTW_1)]
+    assert teams == [1, 1, 2, 2]
+
+
+def test_rome_keeps_the_panels_row_order_across_its_groups():
+    assert [row["player"] for row in rows_from_panel(ROME, RTW_1)] == [
+        "(Arm)_Katragon", "(Arm)_HMS Artibella",
+        "(Arm)_Necromancer from Enroth", "elpaseante",
+    ]
+
+
+def test_rome_projects_to_what_the_old_flat_prompt_produced():
+    from app.ocr import stats_from_answer
+
+    ROLE_TEAMS = {"own": 1, "allied": 1, "enemy": 2}
+    flat = {"outcome": "NORMALER SIEG", "rows": [
+        {**row, "team": ROLE_TEAMS[group["role"]]}
+        for group in RTW_1["groups"] for row in group["rows"]
+    ]}
+    assert rows_from_panel(ROME, RTW_1) == stats_from_answer(flat)["rows"]
+
+
+def test_the_enemy_total_counts_both_opposing_armies_and_not_the_ally():
+    stats = stats_from_panel(ROME, RTW_1)
+    report = report_from_stats(stats, 0)
+    assert report["player"] == "(Arm)_Katragon"
+    assert report["total_killed"] == 415
+    assert report["enemy_deployed_values"] == [662, 430]
+    assert report["total_deployed"] == 1092
+
+
+def test_a_group_naming_no_role_is_refused():
+    """The heading is the only thing that says which side a Rome row is on."""
+    with pytest.raises(ValueError):
+        rows_from_panel(ROME, {"groups": [{"heading": "Eure Armee", "rows": [{}]}]})
+
+
+def test_a_group_naming_an_unknown_role_is_refused():
+    with pytest.raises(ValueError):
+        rows_from_panel(ROME, {"groups": [{"role": "spectator", "rows": [{}]}]})

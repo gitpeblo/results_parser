@@ -928,20 +928,46 @@ The screenshot may be in English, German, Italian, Spanish, or another language.
 Infer the language from the screenshot itself and identify the columns and the group
 headings by meaning, not by one specific word or translation.
 
+Transcribe the panel as the panel is LAID OUT, not as a summary of it. Report every
+number it shows and every word that labels one, so that the transcription can be set
+beside the screenshot and checked position by position.
+
 Return ONLY JSON matching this schema:
 
 {
-  "outcome": "NORMALER SIEG",
-  "rows": [
-    {
-      "team": 1,
-      "player": "(Arm)_Katragon",
-      "men_deployed": 845,
-      "enemies_killed": 415,
-      "men_remaining": 249
-    }
+  "title": "Schlachtresultate",
+  "verdict": "NORMALER SIEG",
+  "columns": [
+    {"label": null,              "field": "player"},
+    {"label": "Einges. M\u00e4nner",  "field": "men_deployed"},
+    {"label": "Besiegte Gegner", "field": "enemies_killed"},
+    {"label": "\u00dcberlebende",     "field": "men_remaining"}
+  ],
+  "groups": [
+    {"heading": "Eure Armee", "role": "own", "rows": [
+      {"player": "(Arm)_Katragon", "men_deployed": 845,
+       "enemies_killed": 415, "men_remaining": 249}]},
+    {"heading": "Verb\u00fcndete Armee", "role": "allied", "rows": [
+      {"player": "(Arm)_HMS Artibella", "men_deployed": 761,
+       "enemies_killed": 602, "men_remaining": 386}]},
+    {"heading": "Gegnerische Armeen", "role": "enemy", "rows": [
+      {"player": "elpaseante", "men_deployed": 430,
+       "enemies_killed": 314, "men_remaining": 25}]}
   ]
 }
+
+THE PANEL'S OWN LABELS
+
+- "title": the heading above the verdict box, usually "Schlachtresultate" or
+  "Battle Results". Verbatim, null if absent;
+- "verdict": the text inside its own box near the top of the panel, verbatim in the
+  screenshot language ("NORMALER SIEG", "KLARE NIEDERLAGE", "Close Victory", ...).
+  Null if no verdict is visible;
+- "columns": one entry per column the panel shows, LEFT TO RIGHT in the panel's own
+  order. "label" is the header VERBATIM in the screenshot's language — a header that
+  stacks on two lines, such as "Besiegte Gegner", is ONE label and one column. "field"
+  says which value it holds. The name column has NO header here, so it is reported as
+  {"label": null, "field": "player"} and still comes first, being leftmost.
 
 WHAT TO READ
 
@@ -960,12 +986,20 @@ says one of three things, in the screenshot's own language:
 - an ALLIED army or armies ("Verbündete Armee(n)", "Allied Armies", ...);
 - an OPPOSING army or armies ("Gegnerische Armee(n)", "Enemy Armies", ...).
 
-Assign "team" from those headings, NOT from position on screen:
+Report one entry in "groups" per heading the panel shows, in top-to-bottom order,
+each carrying its heading VERBATIM and the role that heading names:
 
-- every row under the OWN-army heading gets team 1;
-- every row under an ALLIED heading also gets team 1: an ally fights on the
-  submitting player's side;
-- every row under an OPPOSING heading gets team 2;
+- the OWN-army heading gets "role": "own";
+- an ALLIED heading gets "role": "allied";
+- an OPPOSING heading gets "role": "enemy";
+- "heading" is the panel's own words, untranslated — "Eure Armee", "Verbündete
+  Armee", "Gegnerische Armeen", "Your Army", "Allied Armies", "Enemy Armies";
+- "role" is one of exactly those three words, in English, whatever the panel's
+  language. It is the only thing that says which side a row is on, so a group whose
+  heading you cannot read is a group you cannot place: report what you can read of
+  the heading and choose the role its wording indicates;
+- no group carries a team number. Which side "allied" falls on is decided later,
+  outside this transcription;
 - a heading may be singular or plural, and a group may hold one row or several. Read
   every row of every group;
 - a group heading may be absent entirely — a battle with no allies has no allied
@@ -982,7 +1016,6 @@ PER-ROW FIELDS
 
 For every player row, in every group, report:
 
-- "team": 1 or 2, from the heading rules above;
 - "player": the player name as written, verbatim, including any clan tag,
   punctuation, digits or symbols. Never substitute the faction emblem's faction;
 - the round emblem sits tight against the name, and its RIM is not a letter. The
@@ -1018,10 +1051,6 @@ There are exactly three numeric columns, and none of them is losses or casualtie
 - do NOT calculate one by subtracting survivors from deployed. A number this panel
   does not show is a number you do not report.
 
-"outcome" is the verdict text in its own box near the top of the panel, transcribed
-verbatim in the screenshot language ("NORMALER SIEG", "KLARE NIEDERLAGE",
-"Close Victory", ...). It is null if no verdict is visible.
-
 MISSING AND UNREADABLE VALUES
 
 - if a numeric cell is genuinely absent or you cannot read it, emit null;
@@ -1042,10 +1071,11 @@ Do NOT report:
 
 FINAL VERIFICATION:
 
-1. Every player row visible in the panel appears exactly once in "rows".
-2. "rows" is in top-to-bottom screen order, and the own-army group leads it.
-3. Team 1 holds the own-army rows and every allied row; team 2 holds every opposing row.
-4. No team number came from a row's position or from a clan tag in a name.
+1. Every player row visible in the panel appears exactly once, in its own group.
+2. "groups" is in top-to-bottom screen order, and the own-army group leads it.
+3. Every group carries a "role" of exactly "own", "allied" or "enemy", and its heading
+   verbatim in the panel's language.
+4. No role came from a group's position or from a clan tag in a name.
 5. No row carries a losses figure, computed or otherwise.
 6. Every name and number came from inside the scroll panel, never from the unit cards,
    the command bar or a chat line.
@@ -1055,6 +1085,9 @@ FINAL VERIFICATION:
 8. Unreadable numeric cells are null, not 0.
 9. Column identification is based on semantic meaning in the screenshot language, not
    on any single hard-coded label.
+10. "columns" holds one entry per column the panel shows, in the panel's order, with
+    the unheaded name column first and every other label verbatim.
+11. A two-line header is one label, not two columns.
 
 Return JSON only.
 """
@@ -1064,7 +1097,6 @@ Return JSON only.
 # Games whose prompt transcribes a flat results table. Everything the report needs is
 # selected out of it later, in derive.py.
 STATS_GAMES = {
-    "Rome Total War",
     "Shogun 2 Total War",
     "Napoleon Total War",
 }
@@ -1075,6 +1107,7 @@ STATS_GAMES = {
 PANEL_GAMES = {
     "Attila Total War",
     "Medieval 2 Total War",
+    "Rome Total War",
     "Warhammer 3 Total War",
 }
 

@@ -88,15 +88,47 @@ def _rows_from_blocks(panel: dict) -> list[dict]:
     return rows
 
 
+# Which side each of Rome's group headings puts a row on. An ally fights on the
+# submitting player's side, so "own" and "allied" are one team — this is the whole
+# reason Rome's split is semantic where every other panel's is positional.
+_ROLE_TEAMS = {"own": 1, "allied": 1, "enemy": 2}
+
+
+def _rows_from_groups(panel: dict) -> list[dict]:
+    """Flatten a panel whose rows sit under headings naming whose army they are.
+
+    The heading decides the team, never the position on screen: a battle with no
+    allies simply has no allied group, and the enemy group is team 2 either way.
+    """
+    groups = panel.get("groups") if isinstance(panel, dict) else None
+    if not isinstance(groups, list) or not groups:
+        raise ValueError("panel holds no groups to project")
+    rows = []
+    for index, group in enumerate(groups):
+        role = group.get("role") if isinstance(group, dict) else None
+        if role not in _ROLE_TEAMS:
+            raise ValueError(
+                f"group {index} names the role {role!r}, which says nothing about "
+                f"which side its rows are on; expected one of {sorted(_ROLE_TEAMS)}"
+            )
+        group_rows = group.get("rows")
+        if not isinstance(group_rows, list):
+            raise ValueError(f"group {index} holds no rows list")
+        rows.extend(_stats_row(_ROLE_TEAMS[role], row) for row in group_rows)
+    if not rows:
+        raise ValueError("panel holds no rows to project")
+    return rows
+
+
 # One adapter per game, because a panel's shape is that panel's own. These three stack
 # their rows in blocks and so share an adapter, though not a renderer: Medieval 2
 # divides one frame with a bare rule where the other two draw separate blocks. The
-# games that group differently — Rome under word headings, Napoleon under a gutter
-# marker — join this map with their own.
+# games that group differently — Napoleon under a gutter marker — join with their own.
 _ADAPTERS = {
     "Warhammer 3 Total War": _rows_from_blocks,
     "Attila Total War": _rows_from_blocks,
     "Medieval 2 Total War": _rows_from_blocks,
+    "Rome Total War": _rows_from_groups,
 }
 
 

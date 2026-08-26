@@ -16,6 +16,9 @@ const TWIN_LAYOUTS = {
   // Medieval 2 heads the panel with its verdict and captions the table beneath it,
   // then divides the blocks with a bare rule — no heading, no emblem, no mark.
   'Medieval 2 Total War': { regions: 'single', verdict: true, title: true },
+  // Rome names its groups instead of dividing them: each sits under a heading saying
+  // whose army it is, so it needs no rule between them.
+  'Rome Total War': { regions: 'single', verdict: true, title: true, groups: true },
 };
 
 function twinSupports(game) {
@@ -112,7 +115,9 @@ function twinBlock(block, columns, options = {}) {
   if (block.mark) {
     box.appendChild(el('div', 'twin-mark', MARKS[block.mark] || block.mark));
   }
-  if (block.label) box.appendChild(el('div', 'twin-mark', block.label));
+  // A group's own words for itself — Rome's "Eure Armee", Shogun 2's "Sieger".
+  const label = block.label || block.heading;
+  if (label) box.appendChild(el('div', 'twin-group', label));
   if (!options.sharedHeader) box.appendChild(twinHeader(columns));
   (block.rows || []).forEach((row) => box.appendChild(twinRow(row, columns)));
   return box;
@@ -150,8 +155,13 @@ function twinSingle(panel, layout) {
   const columns = Array.isArray(panel.columns) ? panel.columns : [];
   frame.style.setProperty('--numcols', Math.max(columns.length - 1, 1));
   frame.appendChild(twinHeader(columns));
-  (panel.blocks || []).forEach((block, i) => {
-    frame.appendChild(twinBlock(block, columns, { sharedHeader: true, rule: i > 0 }));
+  // A panel that names its groups needs nothing between them; one that divides them
+  // with a bare rule gets the rule, which is the whole of its division.
+  const groups = layout.groups ? panel.groups : panel.blocks;
+  (groups || []).forEach((group, i) => {
+    frame.appendChild(twinBlock(group, columns, {
+      sharedHeader: true, rule: !layout.groups && i > 0,
+    }));
   });
   if (panel.duration) frame.appendChild(el('div', 'twin-duration', panel.duration));
   return frame;
