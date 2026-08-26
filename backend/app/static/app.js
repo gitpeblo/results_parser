@@ -12,15 +12,15 @@ const fileInput = document.getElementById('file');
 const statusLine = document.getElementById('status');
 const parseMeta = document.getElementById('parse-meta');
 const rankLine = document.getElementById('rank-line');
-const cardRows = document.getElementById('card-rows');
+// Two places a row table can be drawn: the record's own, and the modal's picker.
+const legacyRows = document.getElementById('card-rows');
+const pickerRows = document.getElementById('picker-rows');
+const twinMount = document.getElementById('twin');
+const legacyTable = document.getElementById('legacy-table');
 const gameChips = document.getElementById('games');
 const thumb = document.getElementById('thumb');
 const thumbImg = thumb.querySelector('img');
 const modal = document.getElementById('modal');
-const modalImageBox = document.getElementById('modal-image');
-const modalImg = modalImageBox.querySelector('img');
-const statsPanel = document.getElementById('stats-panel');
-const statsTable = document.getElementById('stats-table');
 const inspectBtn = document.getElementById('inspect');
 const changeBtn = document.getElementById('change-submitter');
 const submitterStatus = document.getElementById('submitter-status');
@@ -47,13 +47,10 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files.length) upload(fileInput.files[0]);
 });
 
-thumb.addEventListener('click', (e) => { e.preventDefault(); if (current) openModal(); });
+// The thumbnail opens the screenshot itself in a tab; the button opens the score.
 inspectBtn.addEventListener('click', openModal);
 document.getElementById('modal-close').addEventListener('click', closeModal);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-modalImageBox.addEventListener('click', (e) => {
-  if (e.target === modalImg) modalImageBox.classList.toggle('zoomed');
-});
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
 changeBtn.addEventListener('click', () => {
@@ -68,7 +65,6 @@ function openModal() {
 }
 function closeModal() {
   modal.hidden = true;
-  modalImageBox.classList.remove('zoomed');
   document.body.style.overflow = '';
 }
 
@@ -112,7 +108,7 @@ function pick(index) {
     ? null : index;
   submitterStatus.textContent = '';
   submitterStatus.className = 'submitter-status';
-  renderCardRows(current);
+  renderCardRows(current, pickerRows);
   armChangeButton();
 }
 
@@ -137,10 +133,10 @@ function wrap(inner) {
 
 // The three columns the card shows out of the seven a table can hold: the ones the
 // score is reckoned from. The rest stay in the inspector's full table.
-function renderCardRows(envelope) {
+function renderCardRows(envelope, target) {
   const stats = envelope.stats;
   const report = envelope.report;
-  cardRows.innerHTML = '';
+  target.innerHTML = '';
 
   // A record stored before the whole table was transcribed has one row to show: its
   // own totals, under the name it was filed with.
@@ -154,7 +150,7 @@ function renderCardRows(envelope) {
       el('span', null, '—'),
       el('span', 'kills', fmtInt(report.total_killed)),
     );
-    cardRows.appendChild(row);
+    target.appendChild(row);
     return;
   }
 
@@ -180,9 +176,35 @@ function renderCardRows(envelope) {
       el('span', isSubmitter ? 'kills' : null,
         isSubmitter ? fmtInt(report.total_killed) : fmtInt(row.enemies_killed)),
     );
-    cardRows.appendChild(line);
+    target.appendChild(line);
   });
 }
+
+// The record: the panel drawn in its own shape where the reader returned one, and the
+// generic table where it did not — a game whose prompt has not been reshaped yet, or a
+// record stored before any of them were.
+function renderRecord(envelope) {
+  const panel = envelope.panel;
+  const game = envelope.report.game;
+  const drawable = Boolean(panel) && twinSupports(game);
+  twinMount.hidden = !drawable;
+  legacyTable.hidden = drawable;
+  // A three-region panel needs the width the screenshot would otherwise take beside
+  // it, so those games stack: screenshot above, twin below.
+  document.querySelector('.parse-body').classList.toggle('stacked', drawable);
+  if (drawable) renderTwin(game, panel, twinMount);
+  else renderCardRows(envelope, legacyRows);
+
+  // The JSON blocks moved out of the modal with the record, so the record fills them.
+  document.getElementById('panel-json-block').hidden = !panel;
+  if (panel) document.getElementById('panel-json').innerHTML = colorizeJson(panel);
+  document.getElementById('stats-json-block').hidden = !envelope.stats;
+  if (envelope.stats) {
+    document.getElementById('stats-json').innerHTML = colorizeJson(envelope.stats);
+  }
+  document.getElementById('report-json').innerHTML = colorizeJson(envelope.report);
+}
+
 
 // The game the reader settled on, lit in the row of supported titles.
 function markGame(game) {
@@ -252,7 +274,7 @@ async function setSubmitter(index) {
   if (!current || reckoning || index === current.submitter_index) return;
   reckoning = true;
   changeBtn.disabled = true;
-  cardRows.classList.add('busy');
+  pickerRows.classList.add('busy');
   submitterStatus.className = 'submitter-status';
   submitterStatus.textContent = 'Re-reckoning…';
   try {
@@ -270,7 +292,7 @@ async function setSubmitter(index) {
     submitterStatus.textContent = err.message;
   } finally {
     reckoning = false;
-    cardRows.classList.remove('busy');
+    pickerRows.classList.remove('busy');
     armChangeButton();
   }
 }
@@ -281,48 +303,11 @@ function show(envelope) {
   markGame(envelope.report.game);
   renderMeta(envelope);
   const score = renderTiles(envelope);
-  renderCardRows(envelope);
+  renderRecord(envelope);
   inspectBtn.disabled = false;
   armChangeButton();
   fillModal(envelope);
   renderRank(envelope, score);
-}
-
-// ── Inspector ─────────────────────────────────────────────────────────────────
-
-// Chips let you tick each extracted value off against the screenshot. Pass `rows` —
-// the model's card grid, empty slots included — to lay them out in the screenshot's
-// own rows instead of one wrapped run. Numbering runs over the real values only, so
-// it matches the kill_values order.
-function renderChips(target, values, rows) {
-  target.innerHTML = '';
-  target.classList.toggle('grid', Boolean(rows));
-  if (!values.length) {
-    target.innerHTML = '<span class="chip">none found</span>';
-    return;
-  }
-  if (!rows) {
-    values.forEach((v, i) => target.appendChild(chip(v, i + 1)));
-    return;
-  }
-  // Equal-width columns across every row, counting empty slots too, so each chip
-  // sits under the card it came from.
-  target.style.setProperty('--cols', Math.max(...rows.map((r) => r.length)));
-  let n = 0;
-  rows.forEach((row) => {
-    const line = el('div', 'chip-row');
-    row.forEach((slot) => {
-      // An empty card slot holds its column so the row below still lines up.
-      line.appendChild(slot === null ? el('span', 'chip-gap') : chip(slot, ++n));
-    });
-    target.appendChild(line);
-  });
-}
-
-function chip(value, index) {
-  const node = el('span', 'chip', value.toLocaleString());
-  node.appendChild(el('sup', null, index));
-  return node;
 }
 
 function colorizeJson(obj) {
@@ -337,101 +322,15 @@ function colorizeJson(obj) {
   );
 }
 
-// Every number column any game's table can hold, in reading order. A game fills the
-// ones its panel shows, so the table renders only the columns some row actually has.
-const STAT_COLUMNS = [
-  ['men_deployed', 'dep'],
-  ['men_lost', 'lost'],
-  ['men_remaining', 'rem'],
-  ['enemies_killed', 'kill'],
-  ['prisoners', 'pris'],
-  ['skill_rating', 'rating'],
-  ['rating_change', '±'],
-];
-
-function presentColumns(rows) {
-  return STAT_COLUMNS.filter(([field]) =>
-    rows.some((row) => row[field] !== null && row[field] !== undefined));
-}
-
-// A rating change reads as a change only with its sign on it.
-function cellText(field, value) {
-  if (value === null || value === undefined) return '—';
-  if (field === 'rating_change' && value > 0) return `+${value.toLocaleString()}`;
-  return value.toLocaleString();
-}
-
-// The whole transcribed table, laid out like the panel it came from: team blocks
-// split by a labelled rule, the submitted player's row picked out, and every deployed
-// value that feeds enemy_deployed_values marked.
-function renderStatsTable(stats, submitterIndex) {
-  statsTable.innerHTML = '';
-  const rows = stats.rows;
-  const ownTeam = rows[submitterIndex] ? rows[submitterIndex].team : null;
-  const columns = presentColumns(rows);
-
-  const head = document.createElement('thead');
-  const headRow = document.createElement('tr');
-  headRow.appendChild(el('th', null, 'player'));
-  columns.forEach(([, label]) => headRow.appendChild(el('th', 'num', label)));
-  head.appendChild(headRow);
-  statsTable.appendChild(head);
-
-  const body = document.createElement('tbody');
-  rows.forEach((row, i) => {
-    if (i > 0 && row.team !== rows[i - 1].team) {
-      const rule = document.createElement('tr');
-      rule.className = 'team-rule';
-      const label = el('td', null, `team ${row.team}`);
-      label.colSpan = columns.length + 1;
-      rule.appendChild(label);
-      body.appendChild(rule);
-    }
-    const tr = document.createElement('tr');
-    if (i === submitterIndex) tr.className = 'is-submitter';
-    tr.appendChild(el('td', 'player', row.player || '—'));
-    columns.forEach(([field]) => {
-      const value = row[field];
-      const feeds = field === 'men_deployed' && row.team !== ownTeam && value !== null;
-      tr.appendChild(el('td', feeds ? 'num feeds' : 'num', cellText(field, value)));
-    });
-    body.appendChild(tr);
-  });
-  statsTable.appendChild(body);
-}
-
+// The modal is the derivation: the tiles and terms renderTiles wrote, the rank
+// renderRank wrote, and the question those two depend on — which row is you.
 function fillModal(envelope) {
-  const body = envelope.report;
   const stats = envelope.stats;
-  document.getElementById('modal-game').textContent = body.game;
+  document.getElementById('modal-game').textContent = envelope.report.game;
   // The panel's own verdict, and — for a game that times the battle — its clock.
   document.getElementById('meta-outcome').textContent =
     [stats && stats.outcome, stats && stats.duration].filter(Boolean).join(' · ');
-
-  statsPanel.hidden = !stats;
-  document.getElementById('stats-json-block').hidden = !stats;
-  // A table needs more of the modal than a couple of chip rows do.
-  document.querySelector('.modal-inner').classList.toggle('with-table', Boolean(stats));
-  if (stats) {
-    document.getElementById('meta-rows').textContent =
-      `${stats.rows.length} row${stats.rows.length === 1 ? '' : 's'}`;
-    renderStatsTable(stats, envelope.submitter_index);
-    document.getElementById('stats-json').innerHTML = colorizeJson(stats);
-  }
-
-  const killRows = body.kill_rows && body.kill_rows.length > 1 ? body.kill_rows : null;
-  const shape = killRows
-    ? ` · ${killRows.map((r) => r.filter((v) => v !== null).length).join('-')}`
-    : '';
-  document.getElementById('meta-kills').innerHTML =
-    `${body.kill_values.length} value${body.kill_values.length === 1 ? '' : 's'}${shape}`
-    + ` · total <b>${body.total_killed.toLocaleString()}</b>`;
-  document.getElementById('meta-deployed').innerHTML =
-    `${body.enemy_deployed_values.length} value${body.enemy_deployed_values.length === 1 ? '' : 's'}`
-    + ` · total <b>${body.total_deployed.toLocaleString()}</b>`;
-  renderChips(document.getElementById('chips-kills'), body.kill_values, killRows);
-  renderChips(document.getElementById('chips-deployed'), body.enemy_deployed_values);
-  document.getElementById('report-json').innerHTML = colorizeJson(body);
+  renderCardRows(envelope, pickerRows);
 }
 
 // ── Upload ────────────────────────────────────────────────────────────────────
@@ -468,7 +367,7 @@ async function upload(file) {
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl = URL.createObjectURL(file);
   thumbImg.src = currentObjectUrl;
-  modalImg.src = currentObjectUrl;
+  thumb.href = currentObjectUrl;
   thumb.classList.remove('empty');
 
   const form = new FormData();

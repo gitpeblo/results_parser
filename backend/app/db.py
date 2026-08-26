@@ -26,6 +26,10 @@ class AnalysisResult(Base):
     # The model's own card grid, kept so the page can lay the kills back out in
     # the screenshot's rows. Null for flat-list games and for pre-existing rows.
     kill_rows: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    # The panel as the model transcribed it, shaped like the screen it came from, so
+    # the page can draw a twin of that screen. Null for the games whose prompt does not
+    # return one yet, and for rows written before it existed.
+    panel: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     enemy_deployed_values: Mapped[list] = mapped_column(JSONB)
     total_killed: Mapped[int] = mapped_column(Integer)
     total_deployed: Mapped[int] = mapped_column(Integer)
@@ -37,8 +41,9 @@ class AnalysisResult(Base):
     submitter_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     def to_dict(self) -> dict:
-        """The two structures the page reads: the transcription and the report."""
+        """The three structures the page reads: the panel, the table, the report."""
         return {
+            "panel": self.panel,
             "stats": self.stats,
             "submitter_index": self.submitter_index,
             # Whether a different row may be chosen: any transcribed table can name a
@@ -91,6 +96,7 @@ def init_db() -> None:
             "kill_rows JSONB",
             "stats JSONB",
             "submitter_index INTEGER",
+            "panel JSONB",
         ):
             conn.execute(
                 text(f"ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS {column}")

@@ -12,6 +12,7 @@ from . import derive
 from .prompts import (
     CLASSIFICATION_PROMPT,
     EXTRACTION_PROMPTS,
+    PANEL_GAMES,
     STATS_GAMES,
     UNREADABLE_GAMES,
 )
@@ -201,20 +202,83 @@ def stats_from_answer(answer: dict) -> dict:
     }
 
 
+# Every field name whose value is a count. Everything else a panel holds — column
+# labels, group headings, faction and lord names, the verdict, the clock, which side
+# a row's cards are on — is text, and text is carried through exactly as the panel
+# wrote it.
+NUMERIC_FIELDS = frozenset(
+    {
+        "men_deployed",
+        "men_lost",
+        "men_remaining",
+        "enemies_killed",
+        "prisoners",
+        "skill_rating",
+        "rating_change",
+    }
+)
+
+
+def _coerce(value, key=None):
+    """Walk one transcribed value, coercing counts and leaving everything else alone.
+
+    The key travels down through lists, so a grid's rows of card kills are coerced by
+    the name of the field holding them rather than by their own position.
+    """
+    if isinstance(value, dict):
+        return {name: _coerce(cell, name) for name, cell in value.items()}
+    if isinstance(value, list):
+        return [_coerce(item, key) for item in value]
+    if key in NUMERIC_FIELDS or key == "grid":
+        return None if value is None else int(value)
+    return value
+
+
+def coerce_panel(answer: dict) -> dict:
+    """Shape one transcribed panel, coercing its counts to int or None.
+
+    Only types are touched, and only for the fields that hold counts. A cell the model
+    could not read stays null instead of becoming 0, so an unreadable value keeps
+    looking unread.
+
+    Unlike stats_from_answer, this keeps every key the model returned. Clipping the
+    answer to a known field list is a quiet decision about what the model is allowed to
+    have seen, and a twin cannot be drawn from an answer that has been trimmed.
+    """
+    if not isinstance(answer, dict):
+        raise ExtractionError(f"Model response is not a panel object: {answer!r}")
+    return _coerce(answer)
+
+
+def panel_result(game: str, panel: dict) -> dict:
+    """Everything a record needs, from one transcribed panel.
+
+    The panel is kept as it came. stats is projected out of it and the report selected
+    out of stats, so the three can never disagree about a number.
+    """
+    try:
+        stats = derive.stats_from_panel(game, panel)
+        kill_rows, kill_values = derive.card_kills(panel)
+        report = derive.report_from_stats(
+            stats, 0, kill_values=kill_values, kill_rows=kill_rows
+        )
+    except ValueError as exc:
+        # A panel that cannot be projected is an extraction failure, not a server
+        # fault: a twin drawn from a misread structure is worse than a refused upload.
+        raise ExtractionError(f"Could not read the panel: {exc}") from exc
+    return {"panel": panel, "stats": stats, "submitter_index": 0, **report}
+
+
 def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
     """Read one screenshot's numbers off the image.
 
-    For a game in STATS_GAMES the prompt transcribes the whole results table, and
-    the return value is {"stats": ...}: the table as the model read it, one row per
-    player. Everything the report needs is selected out of it later, in derive.py.
+    A game is read one of two ways. For a game in PANEL_GAMES the prompt returns a
+    structure shaped like that game's own screen, and the return value is
+    {"panel": ...}: the panel as the model read it, kept whole so the page can draw a
+    twin of it. For a game in STATS_GAMES the prompt transcribes a flat results table,
+    and the return value is {"stats": ...}, one row per player.
 
-    For the other games the return value is the report numbers themselves —
-    "kill_values" and "enemy_deployed_values" as flat int lists, plus "kill_rows":
-    the model's card grid exactly as it came back, empty slots included, so the page
-    can lay the kills out in the screenshot's own rows. It is None for games that
-    report kills as a flat list.
-
-    Either way the model's answer is passed through untouched apart from int
+    Either way, everything the report needs is selected out later, in derive.py, and the model's answer is passed through untouched apart from int
     coercion — when the numbers are wrong the fix belongs in prompts.py, so that a
     bad read stays visible instead of being quietly patched up here.
 
@@ -241,85 +305,46 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
         max_tokens=2048,
     )
     answer = json.loads(response.choices[0].message.content)
+    if game in PANEL_GAMES:
+        return {"panel": coerce_panel(answer)}
     if game in STATS_GAMES:
-        extracted = {"stats": stats_from_answer(answer)}
-        # Warhammer transcribes a table AND both card grids, because its kills are on
-        # the cards rather than in the table.
-        rows = answer.get("left_rows")
-        if isinstance(rows, list):
-            extracted["kill_rows"] = rows
-            extracted["kill_values"] = [
-                int(v) for row in rows for v in row if v is not None
-            ]
-        return extracted
-    kill_values = answer.get("kill_values")
-    # Passed straight through to the page, which lays the kills back out in the
-    # screenshot's own rows. None for games that report kills as a flat list.
-    kill_rows = None
-    if kill_values is None:
-        # Warhammer 3 reports both armies' cards as a grid, so that neither panel
-        # bleeds into the other. Empty card slots come back as null.
-        rows = answer.get("left_rows")
-        if not isinstance(rows, list):
-            raise ExtractionError(f"Model response missing expected fields: {answer}")
-        kill_rows = rows
-        kill_values = [v for row in rows for v in row if v is not None]
-    enemy_deployed_values = answer.get("enemy_deployed_values")
-    if not isinstance(kill_values, list) or not isinstance(enemy_deployed_values, list):
-        raise ExtractionError(f"Model response missing expected fields: {answer}")
-    # Only the card-grid games report a name here; it is the submitter's, since those
-    # panels always put the submitting player's army on the same side.
-    player = answer.get("player")
-    return {
-        "player": "" if player is None else str(player),
-        "kill_values": [int(v) for v in kill_values],
-        "kill_rows": kill_rows,
-        "enemy_deployed_values": [int(v) for v in enemy_deployed_values],
-    }
+        return {"stats": stats_from_answer(answer)}
+    raise ExtractionError(
+        f"{game} has an extraction prompt but is in neither PANEL_GAMES nor "
+        "STATS_GAMES, so there is no way to shape what it returned."
+    )
 
 
 def parse_image(data: bytes) -> dict:
     """Run the full read of one screenshot: classify the game, then extract.
 
-    Two model calls. Returns everything the AnalysisResult columns need: the game,
-    the report fields, and — for the games whose prompt transcribes the whole table
-    — that transcription plus the row the report was derived from. The submitted
-    player defaults to the first transcribed row; the page can change it later
-    without another model call.
+    Two model calls. Returns everything the AnalysisResult columns need: the game, the
+    transcription — a panel or a table, depending on how that game is read — the row
+    the report was derived from, and the report fields themselves. The submitted player
+    defaults to the first transcribed row; the page can change it later without another
+    model call.
     """
     client = get_client()
     image_b64 = image_to_png_b64(data)
     game = classify_game(client, image_b64)
     extracted = extract_results(client, image_b64, game)
 
-    stats = extracted.get("stats")
-    if stats is not None:
-        submitter_index = 0
-        try:
-            report = derive.report_from_stats(
-                stats,
-                submitter_index,
-                kill_values=extracted.get("kill_values"),
-                kill_rows=extracted.get("kill_rows"),
-            )
-        except ValueError as exc:
-            # An unusable table is an extraction failure, not a server fault.
-            raise ExtractionError(f"Could not derive a report: {exc}") from exc
-        return {
-            "game": game,
-            "stats": stats,
-            "submitter_index": submitter_index,
-            **report,
-        }
+    panel = extracted.get("panel")
+    if panel is not None:
+        return {"game": game, **panel_result(game, panel)}
 
+    stats = extracted["stats"]
+    submitter_index = 0
+    try:
+        report = derive.report_from_stats(stats, submitter_index)
+    except ValueError as exc:
+        # An unusable table is an extraction failure, not a server fault.
+        raise ExtractionError(f"Could not derive a report: {exc}") from exc
     return {
         "game": game,
-        "stats": None,
-        "submitter_index": None,
-        "player": extracted["player"],
-        "kill_values": extracted["kill_values"],
-        "kill_rows": extracted["kill_rows"],
-        "enemy_deployed_values": extracted["enemy_deployed_values"],
-        "total_killed": sum(extracted["kill_values"]),
-        "total_deployed": sum(extracted["enemy_deployed_values"]),
+        "panel": None,
+        "stats": stats,
+        "submitter_index": submitter_index,
+        **report,
     }
+

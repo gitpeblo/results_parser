@@ -117,10 +117,6 @@
                 <div class="mi"><b>N</b> — the players on your team, yourself included</div>
               </div>
               <div class="mi formula-why">Normalising by team size compensates for the enemy force being shared across opponents, since individual kills cannot be attributed to one enemy player.</div>
-              <div class="mi formula-values">
-                <span id="formula-terms"></span>
-                <span id="formula-score"></span>
-              </div>
             </div>
 
           </div>
@@ -131,27 +127,26 @@
               <span class="mi" id="parse-meta">nothing read yet</span>
             </div>
             <div class="parse-body">
-              <a id="thumb" class="empty" href="#" aria-label="Expand the submitted screenshot"><img alt="Submitted battle screenshot"></a>
+              <a id="thumb" class="empty" href="#" target="_blank" rel="noopener" aria-label="Open the submitted screenshot full size"><img alt="Submitted battle screenshot"></a>
               <div class="parse-data">
-                <div class="tiles four">
-                  <div class="tile"><div class="kl">Enemies slain</div><div class="kv" id="stat-killed">—</div></div>
-                  <div class="tile"><div class="kl">Enemies deployed</div><div class="kv" id="stat-deployed">—</div></div>
-                  <div class="tile"><div class="kl">K / E</div><div class="kv" id="stat-ke">—</div></div>
-                  <div class="tile hot"><div class="kl">Score</div><div class="kv" id="stat-score">—</div></div>
-                </div>
-                <div class="card-table">
+                <!-- The panel drawn in its own shape, or — for a record read before
+                     the twin existed — the generic table it was always drawn as. -->
+                <div id="twin" class="twin-mount" hidden></div>
+                <div id="legacy-table" class="card-table" hidden>
                   <div class="ch r-card">
                     <span></span><span>Player</span><span>Team</span><span>Deployed</span><span>Lost</span><span>Kills</span>
                   </div>
-                  <div id="card-rows">
-                    <div class="row r-card empty"><span></span><span>the transcribed table lands here</span><span></span><span></span><span></span><span></span></div>
-                  </div>
+                  <div id="card-rows"></div>
                 </div>
-                <div class="card-actions">
-                  <button type="button" class="gtab" id="inspect" disabled>Full parsed record</button>
-                  <button type="button" class="gtab" id="change-submitter" disabled>Change submitter</button>
-                  <span class="submitter-status" id="submitter-status" role="status"></span>
-                  <span class="mi" id="rank-line">no battle to rank yet</span>
+                <div class="record-actions">
+                  <details id="panel-json-block" hidden>
+                    <summary>Panel JSON</summary><pre id="panel-json"></pre>
+                  </details>
+                  <details id="stats-json-block" hidden>
+                    <summary>Stats JSON</summary><pre id="stats-json"></pre>
+                  </details>
+                  <details><summary>Report JSON</summary><pre id="report-json"></pre></details>
+                  <button type="button" class="gtab" id="inspect" disabled>Score</button>
                 </div>
               </div>
             </div>
@@ -172,50 +167,45 @@
 <div id="modal" hidden role="dialog" aria-modal="true" aria-label="Parsed record next to the screenshot">
   <div class="modal-inner">
     <button type="button" class="modal-close" id="modal-close" aria-label="Close">&times;</button>
-    <div class="modal-image" id="modal-image">
-      <img alt="Submitted battle screenshot, full size">
-    </div>
     <div class="modal-data">
       <div class="group-head" style="margin-bottom:14px">
         <span class="hd" id="modal-game"></span>
         <span class="meta" id="meta-outcome"></span>
       </div>
 
-      <div class="group" id="stats-panel" hidden>
-        <div class="group-head">
-          <span class="hd">Battle table</span>
-          <span class="meta" id="meta-rows"></span>
-        </div>
-        <div class="table-wrap"><table id="stats-table"></table></div>
+      <div class="tiles four">
+        <div class="tile"><div class="kl">Enemies slain</div><div class="kv" id="stat-killed">—</div></div>
+        <div class="tile"><div class="kl">Enemies deployed</div><div class="kv" id="stat-deployed">—</div></div>
+        <div class="tile"><div class="kl">K / E</div><div class="kv" id="stat-ke">—</div></div>
+        <div class="tile hot"><div class="kl">Score</div><div class="kv" id="stat-score">—</div></div>
+      </div>
+      <div class="mi formula-values">
+        <span id="formula-terms"></span>
+        <span id="formula-score"></span>
       </div>
 
       <div class="group">
         <div class="group-head">
-          <span class="hd">Kills</span>
-          <span class="meta" id="meta-kills"></span>
+          <span class="hd">Whose battle is this?</span>
+          <span class="meta">K, E and N all follow from the answer</span>
         </div>
-        <div class="chips" id="chips-kills"></div>
-      </div>
-      <div class="group">
-        <div class="group-head">
-          <span class="hd">Enemies deployed</span>
-          <span class="meta" id="meta-deployed"></span>
+        <div class="card-table">
+          <div class="ch r-card">
+            <span></span><span>Player</span><span>Team</span><span>Deployed</span><span>Lost</span><span>Kills</span>
+          </div>
+          <div id="picker-rows"></div>
         </div>
-        <div class="chips" id="chips-deployed"></div>
+        <div class="card-actions">
+          <button type="button" class="gtab" id="change-submitter" disabled>Change submitter</button>
+          <span class="submitter-status" id="submitter-status" role="status"></span>
+          <span class="mi" id="rank-line">no battle to rank yet</span>
+        </div>
       </div>
-      <details id="stats-json-block" hidden>
-        <summary>Stats JSON</summary>
-        <pre id="stats-json"></pre>
-      </details>
-      <details>
-        <summary>Report JSON</summary>
-        <pre id="report-json"></pre>
-      </details>
     </div>
   </div>
-</div>
 
 <script src="/static/common.js" defer></script>
+<script src="/static/twin.js" defer></script>
 <script src="/static/app.js" defer></script>
 </body>
 </html>

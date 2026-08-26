@@ -48,7 +48,8 @@ def test_every_page_loads_the_shared_reckoning_first(filename):
     page = (STATIC_DIR / filename).read_text()
     # A page script calls into common.js the moment it runs, so common.js goes first.
     assert page.index("/static/common.js") < page.index("</body>")
-    assert page.count("<script src=") == 2
+    # The upload page also loads the twin renderer; the other two draw no panel.
+    assert page.count("<script src=") == (3 if filename == "index.html" else 2)
 
 
 @pytest.mark.parametrize("filename", sorted(PAGES.values()) + ["styles.css"])
@@ -70,3 +71,54 @@ def test_the_upload_page_offers_every_game_that_can_be_read():
     offered = set(re.findall(r'data-game="([^"]+)"', page))
     assert offered == set(EXTRACTION_PROMPTS)
     assert offered.isdisjoint(UNREADABLE_GAMES)
+
+
+# ── The prompts that return a panel ───────────────────────────────────────────
+
+from app.prompts import PANEL_GAMES, PROMPT_ATTILA, PROMPT_WARHAMMER3  # noqa: E402
+
+# Keyed by game so a failure names the game rather than printing the whole prompt.
+# Games join as their panel prompt is written.
+PANEL_PROMPTS = {
+    "Warhammer 3 Total War": PROMPT_WARHAMMER3,
+    "Attila Total War": PROMPT_ATTILA,
+}
+
+# Each key here is one the projection in derive.py or the renderer in twin.js goes
+# looking for, so a prompt that stops asking for one breaks a twin with no error
+# anywhere.
+PANEL_KEYS = ('"left"', '"right"', '"columns"', '"blocks"', '"cards"', '"mark"')
+
+
+@pytest.mark.parametrize("game", sorted(PANEL_PROMPTS))
+@pytest.mark.parametrize("key", PANEL_KEYS)
+def test_a_panel_prompt_asks_for_every_key_its_twin_reads(game, key):
+    assert key in PANEL_PROMPTS[game]
+
+
+@pytest.mark.parametrize("game", sorted(PANEL_PROMPTS))
+def test_a_panel_prompt_no_longer_returns_the_flat_table(game):
+    prompt = PANEL_PROMPTS[game]
+    assert "left_rows" not in prompt and "right_rows" not in prompt
+
+
+@pytest.mark.parametrize("game", sorted(PANEL_GAMES))
+def test_every_game_read_as_a_panel_has_a_layout_to_draw_it(game):
+    """A prompt that returns a panel with no descriptor renders nothing, silently."""
+    assert f"'{game}'" in (STATIC_DIR / "twin.js").read_text()
+
+
+def test_the_upload_page_loads_the_twin_renderer():
+    page = (STATIC_DIR / "index.html").read_text()
+    assert "/static/twin.js" in page
+    # twin.js calls el() and fmtInt() the moment it runs, so common.js goes first.
+    assert page.index("/static/common.js") < page.index("/static/twin.js")
+
+
+def test_the_record_is_shown_without_a_click_and_the_score_behind_one():
+    """The button used to open the record. It opens the derivation now."""
+    page = (STATIC_DIR / "index.html").read_text()
+    assert '<div id="twin"' in page
+    assert 'id="inspect" disabled>Score<' in page
+    # The screenshot is beside the record, so the modal no longer carries one.
+    assert "modal-image" not in page
