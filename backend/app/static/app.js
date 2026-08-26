@@ -109,8 +109,9 @@ function fillInspect(envelope) {
     const native = nativeZoom();
     document.getElementById('shot-hint').textContent =
       `${modalImg.naturalWidth}\u00d7${modalImg.naturalHeight}`
-      + ` \u00b7 scroll to zoom (1:1 at ${native.toFixed(1)}\u00d7)`
-      + ' \u00b7 drag to pan \u00b7 double-click to fit';
+      + ` \u00b7 click to zoom to ${clickZoom().toFixed(1)}\u00d7`
+      + (native > 1.05 ? ` (1:1 at ${native.toFixed(1)}\u00d7)` : '')
+      + ' \u00b7 drag to pan \u00b7 click again to fit';
   };
   if (modalImg.complete && modalImg.naturalWidth) requestAnimationFrame(ready);
   else modalImg.addEventListener('load', ready, { once: true });
@@ -160,38 +161,64 @@ function nativeZoom() {
   return fit > 0 ? (modalImg.naturalWidth || 1) / fit : 1;
 }
 
-modalShot.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  const next = Math.min(MAX_ZOOM, Math.max(1, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+// One click in, one click out. The cursor says which the next click will do — a
+// magnifier with a plus at fit, with a minus once zoomed.
+//
+// A drag ends in a pointerup too, so a click only counts if the pointer barely moved;
+// anything further was someone looking around, not asking to zoom back out.
+const CLICK_SLOP = 4;
+
+// Where a click zooms to: 1:1 with the file, which is where its detail runs out.
+// Floored so the gesture always does something visible, for a screenshot small
+// enough that fitting it already enlarged it.
+function clickZoom() {
+  return Math.min(MAX_ZOOM, Math.max(2, nativeZoom()));
+}
+
+// Zoom about a point, keeping whatever is under it under it.
+function zoomAbout(next, clientX, clientY) {
   if (next === zoom) return;
-  // Keep the pixel under the cursor under the cursor: the point's offset from the
-  // image's centre scales with the zoom, so the pan has to absorb the difference.
   const box = modalImg.getBoundingClientRect();
-  const cx = e.clientX - (box.left + box.width / 2);
-  const cy = e.clientY - (box.top + box.height / 2);
+  const cx = clientX - (box.left + box.width / 2);
+  const cy = clientY - (box.top + box.height / 2);
   const factor = next / zoom;
   panX -= cx * (factor - 1);
   panY -= cy * (factor - 1);
   zoom = next;
-  // At fit there is nothing to be off-centre about.
   if (zoom === 1) { panX = 0; panY = 0; }
   applyZoom();
-}, { passive: false });
+}
 
 modalShot.addEventListener('pointerdown', (e) => {
-  if (zoom === 1) return;
-  dragging = { x: e.clientX - panX, y: e.clientY - panY };
+  dragging = { x: e.clientX - panX, y: e.clientY - panY,
+               fromX: e.clientX, fromY: e.clientY, moved: false };
   try { modalShot.setPointerCapture(e.pointerId); } catch { /* drag without it */ }
 });
+
 modalShot.addEventListener('pointermove', (e) => {
   if (!dragging) return;
+  if (Math.abs(e.clientX - dragging.fromX) > CLICK_SLOP
+      || Math.abs(e.clientY - dragging.fromY) > CLICK_SLOP) dragging.moved = true;
+  // Panning is only meaningful once the image is bigger than the pane holding it.
+  if (zoom === 1 || !dragging.moved) return;
+  modalShot.classList.add('dragging');
   panX = e.clientX - dragging.x;
   panY = e.clientY - dragging.y;
   applyZoom();
 });
-modalShot.addEventListener('pointerup', () => { dragging = null; });
-modalShot.addEventListener('pointercancel', () => { dragging = null; });
-modalShot.addEventListener('dblclick', resetZoom);
+
+function endDrag(e) {
+  if (!dragging) return;
+  const wasClick = !dragging.moved;
+  dragging = null;
+  modalShot.classList.remove('dragging');
+  if (wasClick) zoomAbout(zoom > 1 ? 1 : clickZoom(), e.clientX, e.clientY);
+}
+modalShot.addEventListener('pointerup', endDrag);
+modalShot.addEventListener('pointercancel', () => {
+  dragging = null;
+  modalShot.classList.remove('dragging');
+});
 
 // ── The card ──────────────────────────────────────────────────────────────────
 

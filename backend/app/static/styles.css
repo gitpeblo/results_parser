@@ -633,8 +633,8 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
   display: flex; align-items: center; justify-content: center;
   touch-action: none; cursor: zoom-in;
 }
-.modal-shot.zoomed { cursor: grab; }
-.modal-shot.zoomed:active { cursor: grabbing; }
+.modal-shot.zoomed { cursor: zoom-out; }
+.modal-shot.dragging, .modal-shot.dragging.zoomed { cursor: grabbing; }
 #modal-img {
   position: absolute; display: block;
   max-width: none; max-height: none;
