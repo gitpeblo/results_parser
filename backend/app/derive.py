@@ -51,6 +51,95 @@ def card_grid_team(stats: dict) -> int | None:
     return first.get("team") if isinstance(first, dict) else None
 
 
+def _stats_row(team: int, row: dict) -> dict:
+    """One panel row as the flat stats row derive already reads.
+
+    Seeded so that team and player lead, matching the screenshot's own order. A column
+    the panel does not show is absent from the row and lands here as None — never 0.
+    """
+    if not isinstance(row, dict):
+        raise ValueError(f"block row is not an object: {row!r}")
+    cells = {"team": team, "player": str(row.get("player") or "")}
+    for field in INT_FIELDS:
+        cells[field] = row.get(field)
+    # INT_FIELDS carries "team", and a panel row does not: the block it sits in is
+    # what numbers it, so the seeded value is put back after the loop clears it.
+    cells["team"] = team
+    return cells
+
+
+def _rows_from_blocks(panel: dict) -> list[dict]:
+    """Flatten a panel whose rows are grouped into stacked blocks.
+
+    Blocks are numbered 1, 2, 3 strictly top to bottom, which is the numbering the
+    prompts used to emit themselves.
+    """
+    blocks = panel.get("blocks") if isinstance(panel, dict) else None
+    if not isinstance(blocks, list) or not blocks:
+        raise ValueError("panel holds no blocks to project")
+    rows = []
+    for team, block in enumerate(blocks, start=1):
+        block_rows = block.get("rows") if isinstance(block, dict) else None
+        if not isinstance(block_rows, list):
+            raise ValueError(f"block {team} holds no rows list")
+        rows.extend(_stats_row(team, row) for row in block_rows)
+    if not rows:
+        raise ValueError("panel holds no rows to project")
+    return rows
+
+
+# One adapter per game, because a panel's shape is that panel's own. The two here
+# stack their rows in blocks; the games whose panels group differently — Rome under
+# word headings, Napoleon under a gutter marker — join this map with their own.
+_ADAPTERS = {
+    "Warhammer 3 Total War": _rows_from_blocks,
+    "Attila Total War": _rows_from_blocks,
+}
+
+
+def rows_from_panel(game: str, panel: dict) -> list[dict]:
+    """Project one transcribed panel into the flat row list report_from_stats reads.
+
+    Selects and renumbers; it never corrects. Raises ValueError when the panel is
+    shaped wrong for its game, which parse_image turns into an ExtractionError: a twin
+    drawn from a misread structure is worse than a refused upload, because it looks
+    right.
+    """
+    adapter = _ADAPTERS.get(game)
+    if adapter is None:
+        raise ValueError(f"no panel adapter for {game!r}")
+    return adapter(panel)
+
+
+def stats_from_panel(game: str, panel: dict) -> dict:
+    """The whole stats structure, projected from a panel.
+
+    outcome and duration are whatever the panel carries. Warhammer's screen has no
+    verdict text at all — its block marks say who won — so its outcome is None.
+    """
+    outcome = panel.get("verdict")
+    duration = panel.get("duration")
+    return {
+        "outcome": None if outcome is None else str(outcome),
+        "duration": None if duration is None else str(duration),
+        "rows": rows_from_panel(game, panel),
+    }
+
+
+def card_kills(panel: dict) -> tuple[list | None, list | None]:
+    """The kills a card-grid panel credits, as the grid and as a flat list.
+
+    Still the LEFT grid, still the whole of it — the same numbers today's prompt
+    produces. The panel now also holds the right grid, and says on each row which side
+    that row's cards are on, but nothing reads either yet: crediting a grid to the
+    player who earned it is the step after this one.
+    """
+    grid = (panel.get("left") or {}).get("grid") if isinstance(panel, dict) else None
+    if not isinstance(grid, list) or not grid:
+        return None, None
+    return grid, [cell for row in grid for cell in row if cell is not None]
+
+
 def report_from_stats(
     stats: dict,
     submitter_index: int,

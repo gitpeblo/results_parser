@@ -1,0 +1,158 @@
+"""The load-bearing test of the twin work: a panel projects to the stats the old
+prompts produced, so adding the twin moves no score.
+
+The fixtures are hand-written from assets/test_data rather than recorded from the
+model — recording would spend extraction calls on a borrowed key, and the numbers are
+legible in the screenshots. WH3_9's card digits are exact; ATW_0's are illustrative,
+because the projection is what is being tested, not the reading.
+"""
+
+import pytest
+
+from app.derive import card_kills, report_from_stats, rows_from_panel, stats_from_panel
+
+WARHAMMER = "Warhammer 3 Total War"
+ATTILA = "Attila Total War"
+
+# WH3_9: a 2v2. Hochelfen/Imrik on the left, Dunkelelfen/Lokhir on the right, and one
+# highlighted row per block — Katragon owns the left grid, SirPrize the right.
+WH3_9 = {
+    "left": {"faction": "Hochelfen", "lord": "Imrik",
+             "grid": [[42, 0, 3, 3, 63], [0, 61, 35, 114, None]]},
+    "right": {"faction": "Dunkelelfen", "lord": "Lokhir Teufelsherz",
+              "grid": [[0, 7, 0, 0, 0], [50, 53, 14, 26, 10], [0, 25, 26, None, None]]},
+    "columns": [
+        {"label": "Kommandant", "field": "player"},
+        {"label": "Aufgestellt", "field": "men_deployed"},
+        {"label": "Verluste", "field": "men_lost"},
+        {"label": "Verbleibend", "field": "men_remaining"},
+    ],
+    "blocks": [
+        {"mark": "victor", "rows": [
+            {"player": "(Arm)_Katragon", "cards": "left",
+             "men_deployed": 500, "men_lost": 356, "men_remaining": 144},
+            {"player": "(Arm)_Paul the Llama", "cards": None,
+             "men_deployed": 1004, "men_lost": 448, "men_remaining": 556},
+        ]},
+        {"mark": "defeated", "rows": [
+            {"player": "(Arm)_SirPrize", "cards": "right",
+             "men_deployed": 904, "men_lost": 641, "men_remaining": 263},
+            {"player": "Eyjafjallajökull", "cards": None,
+             "men_deployed": 533, "men_lost": 533, "men_remaining": 0},
+        ]},
+    ],
+}
+
+# ATW_0: a 3v3, verdict and clock in the centre panel, faction names over the grids.
+ATW_0 = {
+    "verdict": "Close Victory",
+    "duration": "00:09:25",
+    "left": {"faction": "Himyar", "grid": [[17, 31, 76, 131], [63, 90, 50, None]]},
+    "right": {"faction": "Tanukhids", "grid": [[129, 54, 0, 94], [61, 78, 16, None]]},
+    "columns": [
+        {"label": "General", "field": "player"},
+        {"label": "Deployed", "field": "men_deployed"},
+        {"label": "Losses", "field": "men_lost"},
+        {"label": "Remaining", "field": "men_remaining"},
+    ],
+    "blocks": [
+        {"mark": "victor", "rows": [
+            {"player": "Zoroastrian King", "cards": "left",
+             "men_deployed": 2040, "men_lost": 740, "men_remaining": 1300},
+            {"player": "(Arm)_Katragon", "cards": None,
+             "men_deployed": 1620, "men_lost": 391, "men_remaining": 1229},
+            {"player": "Never lose", "cards": None,
+             "men_deployed": 1998, "men_lost": 1492, "men_remaining": 506},
+        ]},
+        {"mark": "defeated", "rows": [
+            {"player": "(Arm)_Persian Prince", "cards": "right",
+             "men_deployed": 2040, "men_lost": 1820, "men_remaining": 220},
+            {"player": "(Arm)_the_legionnair", "cards": None,
+             "men_deployed": 1800, "men_lost": 1657, "men_remaining": 143},
+            {"player": "jpb91698", "cards": None,
+             "men_deployed": 1800, "men_lost": 1666, "men_remaining": 134},
+        ]},
+    ],
+}
+
+
+def test_blocks_are_numbered_top_to_bottom():
+    rows = rows_from_panel(WARHAMMER, WH3_9)
+    assert [row["team"] for row in rows] == [1, 1, 2, 2]
+
+
+def test_every_row_of_every_block_survives_in_screen_order():
+    rows = rows_from_panel(ATTILA, ATW_0)
+    assert [row["player"] for row in rows] == [
+        "Zoroastrian King", "(Arm)_Katragon", "Never lose",
+        "(Arm)_Persian Prince", "(Arm)_the_legionnair", "jpb91698",
+    ]
+
+
+def test_a_column_the_panel_does_not_show_projects_as_null():
+    """Neither panel has a kills column: their kills are on the unit cards."""
+    row = rows_from_panel(WARHAMMER, WH3_9)[0]
+    assert row["enemies_killed"] is None
+    assert row["prisoners"] is None
+    assert row["skill_rating"] is None
+
+
+def test_the_panels_verdict_and_clock_reach_stats():
+    stats = stats_from_panel(ATTILA, ATW_0)
+    assert stats["outcome"] == "Close Victory"
+    assert stats["duration"] == "00:09:25"
+
+
+def test_a_panel_with_no_verdict_reports_none():
+    """Warhammer's screen carries no verdict text; the block marks say who won."""
+    stats = stats_from_panel(WARHAMMER, WH3_9)
+    assert stats["outcome"] is None and stats["duration"] is None
+
+
+def test_kills_still_come_from_the_left_grid():
+    kill_rows, kill_values = card_kills(WH3_9)
+    assert kill_rows == [[42, 0, 3, 3, 63], [0, 61, 35, 114, None]]
+    assert kill_values == [42, 0, 3, 3, 63, 0, 61, 35, 114]
+    assert sum(kill_values) == 321
+
+
+def test_an_empty_card_slot_contributes_nothing_and_a_zero_contributes_zero():
+    _, kill_values = card_kills(WH3_9)
+    assert len(kill_values) == 9
+    assert 0 in kill_values
+
+
+def test_the_projected_report_is_the_one_todays_prompt_produces():
+    """WH3_9 read the old way: kills are the left grid, enemies are the other block."""
+    stats = stats_from_panel(WARHAMMER, WH3_9)
+    kill_rows, kill_values = card_kills(WH3_9)
+    report = report_from_stats(stats, 0, kill_values=kill_values, kill_rows=kill_rows)
+    assert report["player"] == "(Arm)_Katragon"
+    assert report["total_killed"] == 321
+    assert report["enemy_deployed_values"] == [904, 533]
+    assert report["total_deployed"] == 1437
+
+
+def test_a_panel_with_no_blocks_is_refused():
+    with pytest.raises(ValueError):
+        rows_from_panel(WARHAMMER, {"left": {"grid": []}})
+
+
+def test_a_block_with_no_rows_list_is_refused():
+    with pytest.raises(ValueError):
+        rows_from_panel(WARHAMMER, {"blocks": [{"mark": "victor"}]})
+
+
+def test_a_panel_whose_blocks_hold_nothing_is_refused():
+    with pytest.raises(ValueError):
+        rows_from_panel(WARHAMMER, {"blocks": [{"rows": []}]})
+
+
+def test_a_game_with_no_adapter_is_refused():
+    with pytest.raises(ValueError):
+        rows_from_panel("Medieval 2 Total War", WH3_9)
+
+
+def test_a_panel_with_no_left_grid_yields_no_kills():
+    kill_rows, kill_values = card_kills({"blocks": []})
+    assert kill_rows is None and kill_values is None
