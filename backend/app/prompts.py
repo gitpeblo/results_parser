@@ -970,12 +970,20 @@ Return JSON only.
 
 # Games whose extraction prompt returns the whole results table rather than a
 # ready-made report. Their report is derived from that transcription in derive.py.
+# Games whose prompt transcribes a flat results table. Everything the report needs is
+# selected out of it later, in derive.py.
 STATS_GAMES = {
-    "Attila Total War",
     "Medieval 2 Total War",
     "Rome Total War",
     "Shogun 2 Total War",
     "Napoleon Total War",
+}
+
+# Games whose prompt returns a PANEL instead: a structure shaped like that game's own
+# screen, which the page can draw a twin of. A game is read one way or the other, never
+# both, so migrating a game means moving it from STATS_GAMES to here.
+PANEL_GAMES = {
+    "Attila Total War",
     "Warhammer 3 Total War",
 }
 

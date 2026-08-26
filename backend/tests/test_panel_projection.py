@@ -156,3 +156,34 @@ def test_a_game_with_no_adapter_is_refused():
 def test_a_panel_with_no_left_grid_yields_no_kills():
     kill_rows, kill_values = card_kills({"blocks": []})
     assert kill_rows is None and kill_values is None
+
+
+# ── The read, end to end ──────────────────────────────────────────────────────
+
+from app.ocr import ExtractionError, panel_result  # noqa: E402
+from app.prompts import EXTRACTION_PROMPTS, PANEL_GAMES, STATS_GAMES  # noqa: E402
+
+
+def test_the_two_card_games_are_the_ones_read_as_panels():
+    assert PANEL_GAMES == {WARHAMMER, ATTILA}
+
+
+def test_a_game_is_read_as_a_table_or_as_a_panel_but_never_both():
+    """The two sets partition the readable games; a game moves across, never joins."""
+    assert PANEL_GAMES.isdisjoint(STATS_GAMES)
+    assert PANEL_GAMES | STATS_GAMES == set(EXTRACTION_PROMPTS)
+
+
+def test_a_panel_read_carries_the_panel_the_stats_and_the_report():
+    result = panel_result(WARHAMMER, WH3_9)
+    assert result["panel"] == WH3_9
+    assert result["submitter_index"] == 0
+    assert result["stats"]["rows"][0]["player"] == "(Arm)_Katragon"
+    assert result["total_killed"] == 321
+    assert result["total_deployed"] == 1437
+
+
+def test_a_panel_shaped_wrong_for_its_game_is_an_extraction_failure():
+    """A twin drawn from a misread structure is worse than a refused upload."""
+    with pytest.raises(ExtractionError):
+        panel_result(WARHAMMER, {"rows": [{"player": "nobody"}]})

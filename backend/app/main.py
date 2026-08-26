@@ -90,6 +90,7 @@ async def analyze(file: UploadFile, session: Session = Depends(get_session)):
         game=result["game"],
         kill_values=result["kill_values"],
         kill_rows=result["kill_rows"],
+        panel=result["panel"],
         enemy_deployed_values=result["enemy_deployed_values"],
         total_killed=result["total_killed"],
         total_deployed=result["total_deployed"],
