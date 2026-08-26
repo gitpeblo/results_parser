@@ -88,12 +88,12 @@ function keepOriginal(node, original) {
   return node;
 }
 
-// A piece of the panel's chrome, in English. The reader returns its own words under
-// `key` and an English rendering under `key_en`; where it could give no English the
-// panel's words stand, since a blank line says less than a foreign one.
-function chrome(panel, key) {
-  const own = panel[key];
-  const english = panel[`${key}_en`];
+// A piece of the panel's own words, in English. The reader returns them verbatim
+// under `key` and an English rendering under `key_en`; where it could give no English
+// the panel's words stand, since a blank line says less than a foreign one.
+function chrome(source, key) {
+  const own = source && source[key];
+  const english = source && source[`${key}_en`];
   return { text: english || own || null, original: english && own !== english ? own : null };
 }
 
@@ -152,8 +152,13 @@ function twinGrid(grid) {
 // not make out shows as a gap, never as a guess.
 function twinSide(side, layout, className) {
   const box = el('div', `twin-side ${className}`);
-  box.appendChild(el('div', 'twin-faction', (side && side.faction) || '—'));
-  if (layout.lord) box.appendChild(el('div', 'twin-lord', (side && side.lord) || '—'));
+  const faction = chrome(side, 'faction');
+  box.appendChild(keepOriginal(
+    el('div', 'twin-faction', faction.text || '—'), faction.original));
+  if (layout.lord) {
+    const lord = chrome(side, 'lord');
+    box.appendChild(keepOriginal(el('div', 'twin-lord', lord.text || '—'), lord.original));
+  }
   if (side && Array.isArray(side.grid) && side.grid.length) {
     box.appendChild(twinGrid(side.grid));
   }

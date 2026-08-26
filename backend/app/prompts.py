@@ -147,9 +147,11 @@ beside the screenshot and checked position by position.
 Return ONLY JSON matching this schema:
 
 {
-  "left":  {"faction": "Hochelfen",   "lord": "Imrik",
+  "left":  {"faction": "Hochelfen", "faction_en": "High Elves",
+            "lord": "Imrik", "lord_en": "Imrik",
             "grid": [[42, 0, 3, 3, 63], [0, 61, 35, 114, null]]},
-  "right": {"faction": "Dunkelelfen", "lord": "Lokhir Teufelsherz",
+  "right": {"faction": "Dunkelelfen", "faction_en": "Dark Elves",
+            "lord": "Lokhir Teufelsherz", "lord_en": "Lokhir Fellheart",
             "grid": [[0, 7, 0, 0, 0], [50, 53, 14, 26, 10], [0, 25, 26, null, null]]},
   "columns": [
     {"label": "Kommandant",  "field": "player"},
@@ -178,8 +180,16 @@ icon and a kill count. The banner colour varies between factions — identify th
 banner by the skull icon and its position at the bottom of the card, not by colour.
 
 Above each column is that army's FACTION name, and below it that army's LORD name.
-Report them as "faction" and "lord". Report each verbatim, and null where one is not
-legible — never guess one from the other, and never substitute a player's name.
+Report them as "faction" and "lord", verbatim, and null where one is not legible —
+never guess one from the other, and never substitute a player's name.
+
+Report each of them a SECOND time, under "faction_en" and "lord_en", using the name
+Warhammer itself gives them in English. These are the game's own names and have
+official English forms: "Hochelfen" is "High Elves", "Dunkelelfen" is "Dark Elves",
+"Lokhir Teufelsherz" is "Lokhir Fellheart". Where the screenshot is already English,
+or where a name is the same in both — "Imrik" — repeat it rather than leaving it out.
+Where you do not know the English name, repeat the verbatim one; a name you invent is
+worse than a name untranslated. Where the verbatim value is null, its "_en" is null.
 
 Transcribe EVERY kill count from BOTH columns, the left column into "left"."grid" and
 the right column into "right"."grid". Report both, so that neither gets mixed into the
@@ -294,9 +304,11 @@ FINAL VERIFICATION:
 10. A block holding two commanders yields two rows in one block, not one row or two blocks.
 11. No card value, and no tooltip value, appears in a block row.
 12. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
-13. "columns" holds one entry per column the block header shows, in header order, including the name column, with every label verbatim in the screenshot's language.
-14. Exactly one row per block carries a "cards" value, or none at all if no row in that block is outlined. Two rows in one block may never both carry one.
-15. "mark" is "victor", "defeated" or null, and no verdict string is invented.
+13. "faction_en" and "lord_en" give Warhammer's own English names for the faction and
+    lord beside them, and are null exactly where their verbatim counterparts are.
+15. "columns" holds one entry per column the block header shows, in header order, including the name column, with every label verbatim in the screenshot's language.
+15. Exactly one row per block carries a "cards" value, or none at all if no row in that block is outlined. Two rows in one block may never both carry one.
+16. "mark" is "victor", "defeated" or null, and no verdict string is invented.
 
 Return JSON only.
 """
@@ -860,8 +872,10 @@ Return ONLY JSON matching this schema:
 {
   "verdict": "Close Victory",
   "duration": "00:09:25",
-  "left":  {"faction": "Himyar",    "grid": [[17, 31, 76, 131, 80, 47, 52, 75]]},
-  "right": {"faction": "Tanukhids", "grid": [[129, 54, 0, 94, 22, 6, 24, 0]]},
+  "left":  {"faction": "Himyar", "faction_en": "Himyar",
+            "grid": [[17, 31, 76, 131, 80, 47, 52, 75]]},
+  "right": {"faction": "Tanukhids", "faction_en": "Tanukhids",
+            "grid": [[129, 54, 0, 94, 22, 6, 24, 0]]},
   "columns": [
     {"label": "General",   "field": "player"},
     {"label": "Deployed",  "field": "men_deployed"},
@@ -884,7 +898,11 @@ Return ONLY JSON matching this schema:
 TASK 1 — THE TWO SIDE PANELS
 
 Each side's cards fill one column, under a header naming that side's FACTION. Report
-that header as "faction", verbatim, and null where it is not legible. Every card
+that header as "faction", verbatim, and null where it is not legible. Report it again
+as "faction_en", using the name Attila itself gives that faction in English — most of
+them are historical peoples named the same in both, so repeat the verbatim name
+unless you know English uses a different one. Where "faction" is null, so is
+"faction_en". Every card
 carries a banner with a skull icon and a kill count.
 
 Transcribe EVERY kill count from BOTH columns, the left column into "left"."grid" and
