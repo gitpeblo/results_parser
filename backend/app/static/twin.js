@@ -18,10 +18,17 @@ function twinSupports(game) {
   return Object.prototype.hasOwnProperty.call(TWIN_LAYOUTS, game);
 }
 
+// Digits exactly as the panel prints them. fmtInt would group the thousands, and the
+// game does not: a twin showing 1,004 against a screenshot showing 1004 is a
+// difference the eye has to explain away, which is the opposite of the point.
+function twinNumber(value) {
+  return value === null || value === undefined ? '\u2014' : String(value);
+}
+
 // A cell as the panel composes it: one value, or two with the second in brackets —
 // Medieval 2's prisoners inside its kills, Napoleon's change inside its rating.
 function twinCell(row, column) {
-  const value = fmtInt(row[column.field]);
+  const value = twinNumber(row[column.field]);
   if (!column.bracketed) return value;
   const second = row[column.bracketed];
   return second === null || second === undefined ? value : `${value} (${second})`;
@@ -64,7 +71,7 @@ function twinGrid(grid) {
     row.forEach((slot) => {
       box.appendChild(slot === null || slot === undefined
         ? el('span', 'twin-slot twin-empty')
-        : el('span', 'twin-slot', slot.toLocaleString()));
+        : el('span', 'twin-slot', twinNumber(slot)));
     });
   });
   return box;

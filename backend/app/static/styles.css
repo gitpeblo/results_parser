@@ -395,6 +395,7 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 #thumb {
   flex: 0 0 296px; border: 1px solid #6b4526; padding: 3px;
   background: rgba(4, 3, 2, 0.8); cursor: zoom-in; display: block;
+  align-self: flex-start;
 }
 #thumb img { width: 100%; display: block; }
 /* Before anything is read the frame holds its shape: dashed, empty, unclickable. */
@@ -407,6 +408,13 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 #thumb.empty::after { content: '\2694'; color: var(--line); font-size: 30px; }
 #thumb:hover, #thumb:focus-visible { border-color: var(--accent); outline: none; }
 .parse-data { flex: 1; min-width: 0; }
+.parse-body.stacked { flex-direction: column; }
+.parse-body.stacked #thumb { flex: 0 0 auto; align-self: stretch; max-width: 100%; }
+
+.record-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px;
+  flex-wrap: wrap; }
+.record-actions details { min-width: 0; }
+.record-actions #inspect { margin-left: auto; }
 
 .card-table { margin-top: 12px; border: 1px solid var(--line); background: rgba(6, 4, 3, 0.5); }
 .r-card { grid-template-columns: 22px 1fr 56px 76px 64px 64px; }
@@ -594,7 +602,7 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 }
 .modal-inner {
   position: relative;
-  width: 100%; max-width: 1400px; max-height: 100%;
+  width: 100%; max-width: 760px; max-height: 100%;
   display: flex;
   border: 1px solid var(--line);
   background-color: rgba(9, 6, 4, 0.96);
@@ -609,21 +617,10 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
   font-size: 26px; line-height: 1; padding: 0 6px; cursor: pointer;
 }
 .modal-close:hover, .modal-close:focus-visible { color: var(--accent); outline: none; }
-.modal-image {
-  flex: 1 1 60%; min-width: 0;
-  background: rgba(4, 3, 2, 0.85);
-  display: flex; align-items: center; justify-content: center;
-  overflow: auto; padding: 6px;
-}
-.modal-image img { max-width: 100%; max-height: calc(100vh - 96px); display: block; cursor: zoom-in; }
-.modal-image.zoomed { align-items: flex-start; justify-content: flex-start; }
-.modal-image.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
 .modal-data {
-  flex: 0 0 40%; max-width: 420px;
-  border-left: 1px solid var(--line);
+  flex: 1 1 auto; min-width: 0; max-width: 720px; margin: 0 auto;
   padding: 18px 16px; overflow-y: auto; max-height: calc(100vh - 48px);
 }
-.modal-inner.with-table .modal-data { flex: 0 0 48%; max-width: 560px; }
 /* The close button sits over the first line, so that line keeps clear of it. */
 .modal-data > .group-head:first-child { padding-right: 26px; }
 

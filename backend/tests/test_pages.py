@@ -48,7 +48,8 @@ def test_every_page_loads_the_shared_reckoning_first(filename):
     page = (STATIC_DIR / filename).read_text()
     # A page script calls into common.js the moment it runs, so common.js goes first.
     assert page.index("/static/common.js") < page.index("</body>")
-    assert page.count("<script src=") == 2
+    # The upload page also loads the twin renderer; the other two draw no panel.
+    assert page.count("<script src=") == (3 if filename == "index.html" else 2)
 
 
 @pytest.mark.parametrize("filename", sorted(PAGES.values()) + ["styles.css"])
@@ -105,3 +106,19 @@ def test_a_panel_prompt_no_longer_returns_the_flat_table(game):
 def test_every_game_read_as_a_panel_has_a_layout_to_draw_it(game):
     """A prompt that returns a panel with no descriptor renders nothing, silently."""
     assert f"'{game}'" in (STATIC_DIR / "twin.js").read_text()
+
+
+def test_the_upload_page_loads_the_twin_renderer():
+    page = (STATIC_DIR / "index.html").read_text()
+    assert "/static/twin.js" in page
+    # twin.js calls el() and fmtInt() the moment it runs, so common.js goes first.
+    assert page.index("/static/common.js") < page.index("/static/twin.js")
+
+
+def test_the_record_is_shown_without_a_click_and_the_score_behind_one():
+    """The button used to open the record. It opens the derivation now."""
+    page = (STATIC_DIR / "index.html").read_text()
+    assert '<div id="twin"' in page
+    assert 'id="inspect" disabled>Score<' in page
+    # The screenshot is beside the record, so the modal no longer carries one.
+    assert "modal-image" not in page
