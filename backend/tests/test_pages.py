@@ -74,11 +74,14 @@ def test_the_upload_page_offers_every_game_that_can_be_read():
 
 # ── The prompts that return a panel ───────────────────────────────────────────
 
-from app.prompts import PROMPT_WARHAMMER3  # noqa: E402
+from app.prompts import PROMPT_ATTILA, PROMPT_WARHAMMER3  # noqa: E402
 
 # Keyed by game so a failure names the game rather than printing the whole prompt.
 # Games join as their panel prompt is written.
-PANEL_PROMPTS = {"Warhammer 3 Total War": PROMPT_WARHAMMER3}
+PANEL_PROMPTS = {
+    "Warhammer 3 Total War": PROMPT_WARHAMMER3,
+    "Attila Total War": PROMPT_ATTILA,
+}
 
 # Each key here is one the projection in derive.py or the renderer in twin.js goes
 # looking for, so a prompt that stops asking for one breaks a twin with no error
