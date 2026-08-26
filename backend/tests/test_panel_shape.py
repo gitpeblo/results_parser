@@ -66,3 +66,45 @@ def test_a_field_name_that_is_a_value_is_not_coerced():
 def test_an_answer_that_is_not_an_object_is_refused():
     with pytest.raises(ExtractionError):
         coerce_panel(["not", "a", "panel"])
+
+
+# ── The column the panel is kept in ───────────────────────────────────────────
+
+from datetime import datetime, timezone  # noqa: E402
+
+from app.db import IDENTITY_COLUMNS, AnalysisResult  # noqa: E402
+
+
+def record(**overrides):
+    fields = {
+        "id": 1,
+        "created_at": datetime(2026, 8, 26, tzinfo=timezone.utc),
+        "player": "(Arm)_Katragon",
+        "filename": "WH3_9.webp",
+        "game": "Warhammer 3 Total War",
+        "kill_values": [42, 0, 3],
+        "kill_rows": [[42, 0, 3]],
+        "enemy_deployed_values": [904, 533],
+        "total_killed": 45,
+        "total_deployed": 1437,
+        "stats": {"outcome": None, "duration": None, "rows": []},
+        "submitter_index": 0,
+        "panel": None,
+    }
+    fields.update(overrides)
+    return AnalysisResult(**fields)
+
+
+def test_a_record_carries_its_panel_to_the_page():
+    shaped = record(panel={"left": {"faction": "Hochelfen"}}).to_dict()
+    assert shaped["panel"] == {"left": {"faction": "Hochelfen"}}
+
+
+def test_a_record_written_before_the_twin_reports_no_panel():
+    assert record().to_dict()["panel"] is None
+
+
+def test_deduplication_does_not_partition_on_the_panel():
+    """Two reads of one screenshot can differ in a verbatim string while agreeing on
+    every number. Partitioning on panel would stop dedupe firing on exactly that."""
+    assert "panel" not in IDENTITY_COLUMNS
