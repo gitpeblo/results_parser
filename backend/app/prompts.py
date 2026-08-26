@@ -692,9 +692,34 @@ other.
 - one inner list per visible row of cards, in top-to-bottom order;
 - within each row, left-to-right order;
 - a card genuinely showing 0 contributes 0. Do not confuse 0 with null;
-- read the glyph shape rather than defaulting to a round number: a 4 has an open
-  diagonal and a stem, a 0 is a closed loop. Counts run from 0 to several hundred,
-  so do not assume a value is small.
+- counts run from 0 to several hundred, so do not assume a value is small;
+- these digits are small, white on a dark banner, and drawn in a SERIF face. Read
+  each one by its shape, using the tests below.
+
+TELLING THESE DIGITS APART
+
+The digit most often misread here is 2, which gets reported as 9, as 5 or as 1. Three
+tests separate it, and each turns on one feature of the glyph:
+
+- 2 versus 9 — a CLOSED LOOP. A 9 has a closed bowl at the top with a stem falling
+  from its right side. A 2 encloses nothing at all: its top is an open curve. If you
+  cannot trace a closed ring, it is not a 9;
+- 2 versus 5 — WHERE THE FLAT STROKE SITS. A 5 has a flat bar across its TOP, then a
+  bowl hanging below. A 2 has its flat stroke at the BOTTOM, a base the whole glyph
+  stands on. Top bar means 5; base means 2;
+- 2 versus 1 — A CURVE AT ALL. A 1 is a bare upright stem with serifs, no curve and
+  no base running to the right. A 2 curves over at the top and ends in that flat base.
+
+Two more that are confused less often:
+
+- 0 versus 9 — a 0 is one closed oval with nothing above or below it. A 9 has a stem
+  falling from the right of its bowl. A tail means 9; no tail means 0;
+- 4 versus 9 — a 4 has an OPEN diagonal meeting a stem, enclosing a wedge that is not
+  a ring.
+
+Read a value digit by digit, applying these tests to each in turn, before you report
+it. A three-digit count in this panel is usually 1xx or 2xx, so a leading digit you
+read as 5 or 9 is worth checking against the loop and base tests once more.
 
 Read only the skull-banner numbers. Do NOT use:
 
@@ -739,7 +764,11 @@ Transcribe EVERY block into "blocks", and EVERY row of every block into its "row
 - "player": the commander name COPIED CHARACTER BY CHARACTER off the panel, under
   the rules below — this panel's small text makes a name easy to tidy by accident;
 - a long name may WRAP onto two lines inside its row. That is ONE name: join the
-  lines with a single space and emit one row for it;
+  lines with a single space and emit one row for it. That added space is the ONLY
+  character you may introduce. Every other gap inside the name keeps whatever glyph
+  is drawn there — usually an underscore, which is not a space. "Zorcastrian" over
+  "King_(IM..." joins to "Zorcastrian King_(IM...", with a space at the line break
+  and the underscore after "King" still an underscore;
 - "men_deployed": that row's deployed / placed / initial / starting strength;
 - "men_lost": that row's losses / casualties;
 - "men_remaining": that row's survivors / remaining troops;
@@ -766,8 +795,10 @@ Six ways a name gets damaged, all of them wrong:
 - BRACKETS altered. "(" and ")" are round brackets. Never write ")" as ".)", never add
   a full stop, and never turn "(Arm)" into "(Arm.)";
 - a SPELLING corrected. If the panel reads "Zorcastrian", the name IS "Zorcastrian".
-  Do not repair it to "Zoroastrian" because that is the real-world word. A name that
-  looks misspelt is simply spelt that way;
+  Do not repair it to "Zoroastrian" because that is the real-world word. The closer a
+  name sits to a word you know, the more carefully you must copy it letter by letter:
+  a name one letter off a real word is the single easiest thing on this panel to get
+  wrong, because the correction happens before you notice you made it;
 - CAPITALISATION tidied. "the_legionnair" begins with a lower-case "t" and keeps it.
   Never capitalise a word because it looks as though it should be;
 - a CUT-OFF name completed. The panel truncates a long name, with or without a
