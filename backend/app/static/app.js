@@ -13,6 +13,7 @@ const statusLine = document.getElementById('status');
 const parseMeta = document.getElementById('parse-meta');
 const parseTitle = document.getElementById('parse-title');
 const rankLine = document.getElementById('rank-line');
+const rankChart = document.getElementById('rank-chart');
 // Two places a row table can be drawn: the record's own, and the modal's picker.
 const legacyRows = document.getElementById('card-rows');
 const twinMount = document.getElementById('twin');
@@ -312,7 +313,7 @@ function renderScoreboard(envelope) {
       el('span', 'mark', row.isSubmitter ? '\u25b8' : ''),
       whoCell(row),
       el('span', 'terms', row.score === null
-        ? 'no kills shown for this army'
+        ? 'kills not on this panel'
         : `${fmtInt(row.kills)} / ${fmtInt(row.enemyDeployed)} \u00b7 ${row.teamSize}`),
       scoreBar(row.score, best),
       el('span', 'val', fmtScore(row.score)),
@@ -372,14 +373,20 @@ function markGame(game) {
   });
 }
 
-// Where this battle falls among the ones already recorded for its own game. The
-// battle on the card is kept out of the comparison, so it is measured against the
-// others rather than against itself.
+// Where this battle falls among the ones already recorded for its own game, drawn
+// rather than described: every score on record for that game as bars, and this one
+// as a line standing in them. The battle itself is kept out of the bars, so it is
+// measured against the others rather than against itself.
+const RANK_PLOT = { w: 220, h: 96, top: 6, bottom: 18, left: 2, right: 2 };
+const RANK_BINS = 12;
+
 async function renderRank(envelope, score) {
   const game = envelope.report.game;
   const others = scoredRecords(await loadResults())
     .filter((row) => row.game === game && row.id !== envelope.report.id)
     .map((row) => row.score);
+
+  drawRank(others, score);
 
   if (score === null) { rankLine.textContent = 'no score to rank'; return; }
   if (!others.length) {
@@ -389,9 +396,48 @@ async function renderRank(envelope, score) {
   const pct = percentile(score, others);
   const spread = sampleStats(others);
   const z = spread && spread.sd > 0 ? (score - spread.mean) / spread.sd : null;
-  rankLine.textContent =
-    `${ordinal(pct)} percentile of ${others.length} ${shortGame(game)} battle`
-    + `${others.length === 1 ? '' : 's'}${z === null ? '' : ` · z ${fmtSigned(z, 2)}`}`;
+  rankLine.textContent = `${ordinal(pct)} of ${others.length} ${shortGame(game)}`
+    + `${others.length === 1 ? ' battle' : ' battles'}`
+    + `${z === null ? '' : ` · z ${fmtSigned(z, 2)}`}`;
+}
+
+function drawRank(others, score) {
+  rankChart.replaceChildren();
+  if (!others.length && score === null) return;
+
+  const all = score === null ? others : others.concat(score);
+  const top = Math.max(...all, 0.01);
+  const width = top / RANK_BINS;
+  const counts = new Array(RANK_BINS).fill(0);
+  others.forEach((v) => { counts[Math.min(Math.floor(v / width), RANK_BINS - 1)] += 1; });
+  const here = score === null ? -1 : Math.min(Math.floor(score / width), RANK_BINS - 1);
+
+  const floorY = RANK_PLOT.h - RANK_PLOT.bottom;
+  const span = RANK_PLOT.w - RANK_PLOT.left - RANK_PLOT.right;
+  const x = (v) => RANK_PLOT.left + (v / top) * span;
+  const peak = Math.max(...counts, 1);
+  const slot = span / RANK_BINS;
+
+  rankChart.appendChild(svgEl('line', {
+    x1: RANK_PLOT.left, y1: floorY, x2: RANK_PLOT.left + span, y2: floorY,
+    class: 'floor',
+  }));
+  counts.forEach((n, i) => {
+    if (!n) return;
+    const height = (n / peak) * (floorY - RANK_PLOT.top);
+    rankChart.appendChild(svgEl('rect', {
+      x: RANK_PLOT.left + i * slot + 0.5, y: floorY - height,
+      width: Math.max(1.5, slot - 1.5), height,
+      class: i === here ? 'bin bin-here' : 'bin',
+    }));
+  });
+  // This battle stands in the bars rather than among them, so it is not mistaken for
+  // one of the scores it is being measured against.
+  if (score !== null) {
+    rankChart.appendChild(svgEl('line', {
+      x1: x(score), y1: RANK_PLOT.top - 2, x2: x(score), y2: floorY + 4, class: 'here',
+    }));
+  }
 }
 
 // The verdict as the page should print it: English where the reader rendered one,
@@ -526,6 +572,7 @@ function clearResult() {
   submitterStatus.textContent = '';
   submitterStatus.className = 'submitter-status';
   rankLine.textContent = 'no battle to rank yet';
+  rankChart.replaceChildren();
 }
 
 async function upload(file) {
