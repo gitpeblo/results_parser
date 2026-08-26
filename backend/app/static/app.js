@@ -189,11 +189,6 @@ function renderRecord(envelope) {
   const drawable = Boolean(panel) && twinSupports(game);
   twinMount.hidden = !drawable;
   legacyTable.hidden = drawable;
-  // A three-region panel needs the width the screenshot would otherwise take beside
-  // it, so those games stack: screenshot above, twin below. A single-frame panel —
-  // Medieval 2's — sits beside it like the legacy table always did.
-  document.querySelector('.parse-body')
-    .classList.toggle('stacked', drawable && twinIsWide(game));
   if (drawable) renderTwin(game, panel, twinMount);
   else renderCardRows(envelope, legacyRows);
 

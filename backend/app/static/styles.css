@@ -408,8 +408,6 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 #thumb.empty::after { content: '\2694'; color: var(--line); font-size: 30px; }
 #thumb:hover, #thumb:focus-visible { border-color: var(--accent); outline: none; }
 .parse-data { flex: 1; min-width: 0; }
-.parse-body.stacked { flex-direction: column; }
-.parse-body.stacked #thumb { flex: 0 0 auto; align-self: stretch; max-width: 100%; }
 
 .record-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px;
   flex-wrap: wrap; }
@@ -705,13 +703,19 @@ pre {
    grouping, the same column order. Geometry, not skin — the type and colour stay
    Armata's, because the point is checking a number by its position, not admiring
    a reproduction. */
-.twin-three { display: grid; grid-template-columns: auto 1fr auto; gap: 14px;
-  align-items: start; }
+/* Every twin sits beside the screenshot, three-region ones included. The side
+   columns take only what their cards need and the centre keeps the rest; if the
+   column is still too narrow for the panel, the twin scrolls rather than the page. */
+.twin-mount { overflow-x: auto; }
+.twin-three { display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px; align-items: start; }
 .twin-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .twin-faction { font: 600 12px/1.2 'Barlow Condensed', sans-serif;
   letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
 .twin-lord { font: 400 11px/1.2 'Barlow Condensed', sans-serif; opacity: .6; }
-.twin-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr);
+/* A card slot is sized to the widest count it has to hold, not to a share of the
+   row, so a grid beside a table takes only the width its digits need. */
+.twin-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, auto));
   gap: 2px; }
 .twin-slot { font: 400 11px/1.6 'JetBrains Mono', monospace; text-align: right;
   padding: 0 4px; background: rgba(255, 255, 255, .05); border-radius: 2px; }

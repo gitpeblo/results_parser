@@ -32,14 +32,6 @@ function twinSupports(game) {
   return Object.prototype.hasOwnProperty.call(TWIN_LAYOUTS, game);
 }
 
-// Whether this game's twin needs the whole width. A three-region panel does — its
-// grids sit either side of the blocks — so the page stacks the screenshot above it
-// rather than beside it. A single-frame panel is happy in a column.
-function twinIsWide(game) {
-  const layout = TWIN_LAYOUTS[game];
-  return Boolean(layout) && layout.regions === 'three';
-}
-
 // Digits exactly as the panel prints them. fmtInt would group the thousands, and the
 // game does not: a twin showing 1,004 against a screenshot showing 1004 is a
 // difference the eye has to explain away, which is the opposite of the point.
