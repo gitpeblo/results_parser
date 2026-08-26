@@ -70,3 +70,29 @@ def test_the_upload_page_offers_every_game_that_can_be_read():
     offered = set(re.findall(r'data-game="([^"]+)"', page))
     assert offered == set(EXTRACTION_PROMPTS)
     assert offered.isdisjoint(UNREADABLE_GAMES)
+
+
+# ── The prompts that return a panel ───────────────────────────────────────────
+
+from app.prompts import PROMPT_WARHAMMER3  # noqa: E402
+
+# Keyed by game so a failure names the game rather than printing the whole prompt.
+# Games join as their panel prompt is written.
+PANEL_PROMPTS = {"Warhammer 3 Total War": PROMPT_WARHAMMER3}
+
+# Each key here is one the projection in derive.py or the renderer in twin.js goes
+# looking for, so a prompt that stops asking for one breaks a twin with no error
+# anywhere.
+PANEL_KEYS = ('"left"', '"right"', '"columns"', '"blocks"', '"cards"', '"mark"')
+
+
+@pytest.mark.parametrize("game", sorted(PANEL_PROMPTS))
+@pytest.mark.parametrize("key", PANEL_KEYS)
+def test_a_panel_prompt_asks_for_every_key_its_twin_reads(game, key):
+    assert key in PANEL_PROMPTS[game]
+
+
+@pytest.mark.parametrize("game", sorted(PANEL_PROMPTS))
+def test_a_panel_prompt_no_longer_returns_the_flat_table(game):
+    prompt = PANEL_PROMPTS[game]
+    assert "left_rows" not in prompt and "right_rows" not in prompt

@@ -111,31 +111,50 @@ Analyze this Warhammer 3 Total War battle-results screenshot.
 The screenshot may be in English, German, Italian, Spanish, or another language.
 Infer the language from the screenshot itself and identify fields by meaning, not by one specific word or translation.
 
+Transcribe the panel as the panel is LAID OUT, not as a summary of it. Report every
+number it shows and every word that labels one, so that the transcription can be set
+beside the screenshot and checked position by position.
+
 Return ONLY JSON matching this schema:
 
 {
-  "left_rows": [[...], ...],
-  "right_rows": [[...], ...],
-  "rows": [
+  "left":  {"faction": "Hochelfen",   "lord": "Imrik",
+            "grid": [[42, 0, 3, 3, 63], [0, 61, 35, 114, null]]},
+  "right": {"faction": "Dunkelelfen", "lord": "Lokhir Teufelsherz",
+            "grid": [[0, 7, 0, 0, 0], [50, 53, 14, 26, 10], [0, 25, 26, null, null]]},
+  "columns": [
+    {"label": "Kommandant",  "field": "player"},
+    {"label": "Aufgestellt", "field": "men_deployed"},
+    {"label": "Verluste",    "field": "men_lost"},
+    {"label": "Verbleibend", "field": "men_remaining"}
+  ],
+  "blocks": [
     {
-      "team": 1,
-      "player": "(Arm)_Katragon",
-      "men_deployed": 930,
-      "men_lost": 908,
-      "men_remaining": 22
+      "mark": "victor",
+      "rows": [
+        {"player": "(Arm)_Katragon", "cards": "left",
+         "men_deployed": 500, "men_lost": 356, "men_remaining": 144},
+        {"player": "(Arm)_Paul the Llama", "cards": null,
+         "men_deployed": 1004, "men_lost": 448, "men_remaining": 556}
+      ]
     }
   ]
 }
 
-TASK 1 — UNIT CARD KILLS, BOTH ARMIES
+TASK 1 — THE TWO SIDE PANELS
 
 Both armies show unit cards: one army's cards are in the LEFT column, the other
 army's cards are in the RIGHT column. Each card carries a banner with a skull
 icon and a kill count. The banner colour varies between factions — identify the
 banner by the skull icon and its position at the bottom of the card, not by colour.
 
-Transcribe EVERY kill count from BOTH columns, the left into "left_rows" and the
-right into "right_rows". Report both, so that neither gets mixed into the other.
+Above each column is that army's FACTION name, and below it that army's LORD name.
+Report them as "faction" and "lord". Report each verbatim, and null where one is not
+legible — never guess one from the other, and never substitute a player's name.
+
+Transcribe EVERY kill count from BOTH columns, the left column into "left"."grid" and
+the right column into "right"."grid". Report both, so that neither gets mixed into the
+other.
 
 - a row holds up to 5 card slots; emit all 5 entries for every row;
 - for a slot that holds a unit card, emit its kill count as an integer;
@@ -172,15 +191,29 @@ commander's deployed strength, losses and survivors.
 A battle can be one-against-one, in which case each block holds a single row, or
 two-against-two or larger, in which case a block holds one row per allied commander.
 
-Transcribe EVERY row of EVERY block into "rows":
+Report the blocks' shared header row once, as "columns":
 
-- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a block
-  that block's number as "team";
+- one entry per column the header shows, left to right, in the header's own order;
+- "label" is the header word VERBATIM in the screenshot's language — "Kommandant",
+  "Aufgestellt", "Verluste", "Verbleibend" in German; "Lord", "Deployed", "Losses",
+  "Remaining" in English. Do not translate it, and do not tidy it;
+- "field" says which value that column holds: "player", "men_deployed", "men_lost"
+  or "men_remaining";
+- report the NAME column too, as {"label": <the header word>, "field": "player"}. If
+  the panel leaves that header blank, report "label": null.
+
+Transcribe EVERY block into "blocks", and EVERY row of every block into its "rows":
+
+- emit the blocks strictly TOP to BOTTOM. Their order IS their team numbering, so no
+  block carries a number of its own;
 - count the blocks before reading them; do not assume there are two;
-- emit the rows in the order they appear on screen, top block first, and top row first
-  within a block;
+- emit the rows in the order they appear on screen, top row first within a block;
+- "mark": which emblem sits above the block. A laurel wreath around an axe marks the
+  VICTOR; a torn, bloodied banner marks the DEFEATED. Report "victor" or "defeated",
+  or null if you cannot tell the two apart. This panel carries no verdict TEXT — the
+  emblems are the whole outcome, so do not invent a verdict string;
 - "player": the commander name as written, verbatim, including any clan tag,
-  punctuation, digits or symbols. Never substitute the faction name or the character
+  punctuation, digits or symbols. Never substitute the faction name or the lord
   name from the side panels;
 - "men_deployed": that row's deployed / placed / initial / starting strength;
 - "men_lost": that row's losses / casualties;
@@ -189,10 +222,29 @@ Transcribe EVERY row of EVERY block into "rows":
   language. Equivalent labels include deployed / aufgestellt / fielded / initial,
   losses / verluste / casualties, and remaining / verbleibend / surviving;
 - if a numeric cell is absent or unreadable, emit null. Never substitute 0;
-- team numbers describe POSITION ONLY. No block is "friendly" and no block is
+- block order describes POSITION ONLY. No block is "friendly" and no block is
   "enemy" — that is decided later, outside this transcription.
 
-Do NOT report in "rows":
+"cards" — WHICH ROW OWNS A SIDE PANEL
+
+Exactly ONE row in each block is drawn differently from the rows around it: a coloured
+OUTLINE is drawn around it, while its neighbours carry only a fill. The colour varies
+between battles — cyan, magenta, red — because it is a UI theme, not a meaning. Find
+the row by its outline, never by its colour.
+
+That outlined row is the army whose unit cards fill one of the side columns:
+
+- the outlined row in the TOP block gets "cards": "left";
+- the outlined row in the BOTTOM block gets "cards": "right";
+- every other row gets "cards": null;
+- a block holding a single commander still has that row outlined, and it still gets
+  "left" or "right";
+- if no row in a block is outlined, give every row in that block null. Do not guess
+  which row it would have been;
+- with three or more blocks, only the top and bottom ones have a side column. Give
+  every row in a middle block null.
+
+Do NOT report in "blocks":
 
 - unit-card values;
 - tooltip or pop-up values, including a hovered unit's kills or damage;
@@ -201,18 +253,21 @@ Do NOT report in "rows":
 
 FINAL VERIFICATION:
 
-1. Every visible unit card in the LEFT column contributes exactly one entry to left_rows.
-2. Every visible unit card in the RIGHT column contributes exactly one entry to right_rows.
-3. No left-column value may appear in right_rows, and no right-column value in left_rows.
+1. Every visible unit card in the LEFT column contributes exactly one entry to "left"."grid".
+2. Every visible unit card in the RIGHT column contributes exactly one entry to "right"."grid".
+3. No left-column value may appear in "right"."grid", and no right-column value in "left"."grid".
 4. An empty card slot is null, never 0.
 5. A card displaying 0 produces 0.
-6. left_rows and right_rows each hold exactly as many rows as that column has card-bearing rows — no trailing row, no all-null row.
+6. Each grid holds exactly as many rows as that column has card-bearing rows — no trailing row, no all-null row.
 7. In each grid, no value may follow an empty slot.
-8. Every commander row visible in every center block appears exactly once in "rows".
-9. Team numbers start at 1 for the top block and increase downward with no gaps.
-10. A block holding two commanders yields two rows on the same team, not one row or two teams.
-11. No card value, and no tooltip value, appears in "rows".
+8. Every commander row visible in every center block appears exactly once.
+9. The blocks are emitted top to bottom, with none skipped and none invented.
+10. A block holding two commanders yields two rows in one block, not one row or two blocks.
+11. No card value, and no tooltip value, appears in a block row.
 12. Field identification must be based on semantic meaning in the screenshot language, not on any single hard-coded label.
+13. "columns" holds one entry per column the block header shows, in header order, including the name column, with every label verbatim in the screenshot's language.
+14. Exactly one row per block carries a "cards" value, or none at all if no row in that block is outlined. Two rows in one block may never both carry one.
+15. "mark" is "victor", "defeated" or null, and no verdict string is invented.
 
 Return JSON only.
 """
