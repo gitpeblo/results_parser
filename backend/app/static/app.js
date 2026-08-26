@@ -15,7 +15,6 @@ const parseTitle = document.getElementById('parse-title');
 const rankLine = document.getElementById('rank-line');
 // Two places a row table can be drawn: the record's own, and the modal's picker.
 const legacyRows = document.getElementById('card-rows');
-const pickerRows = document.getElementById('picker-rows');
 const twinMount = document.getElementById('twin');
 const scoreRows = document.getElementById('score-rows');
 const legacyTable = document.getElementById('legacy-table');
@@ -23,21 +22,14 @@ const gameChips = document.getElementById('games');
 const thumb = document.getElementById('thumb');
 const thumbImg = thumb.querySelector('img');
 const modal = document.getElementById('modal');
-const modalInspect = document.getElementById('modal-inspect');
-const modalScore = document.getElementById('modal-score');
 const modalShot = document.getElementById('modal-shot');
 const modalImg = document.getElementById('modal-img');
 const modalTwin = document.getElementById('modal-twin-mount');
 const modalLegacy = document.getElementById('modal-legacy');
 const modalLegacyRows = document.getElementById('modal-legacy-rows');
-const inspectBtn = document.getElementById('inspect');
-const changeBtn = document.getElementById('change-submitter');
 const submitterStatus = document.getElementById('submitter-status');
 
 let current = null;
-// The row the reader has picked out of the table and not yet committed. Null means
-// the card still shows the submitter it was stored with.
-let pendingIndex = null;
 let currentObjectUrl = null;
 let lastReadSeconds = null;
 
@@ -56,25 +48,16 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files.length) upload(fileInput.files[0]);
 });
 
-// One shell, two things to look at: the screenshot beside its twin, or the score.
-thumb.addEventListener('click', (e) => { e.preventDefault(); if (current) openModal('inspect'); });
-inspectBtn.addEventListener('click', () => openModal('score'));
+// The thumbnail opens the screenshot beside its twin. Nothing else opens the modal:
+// the scores and the picking of a submitter are on the page.
+thumb.addEventListener('click', (e) => { e.preventDefault(); if (current) openModal(); });
 document.getElementById('modal-close').addEventListener('click', closeModal);
 modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
-changeBtn.addEventListener('click', () => {
-  if (pendingIndex !== null) setSubmitter(pendingIndex);
-});
-
-function openModal(mode) {
+function openModal() {
   if (!current) return;
-  modalInspect.hidden = mode !== 'inspect';
-  modalScore.hidden = mode !== 'score';
-  modal.classList.toggle('wide', mode === 'inspect');
-  modal.setAttribute('aria-label', mode === 'inspect'
-    ? 'The screenshot beside the parsed record' : 'How this battle scores');
-  if (mode === 'inspect') fillInspect(current);
+  fillInspect(current);
   modal.hidden = false;
   document.body.style.overflow = 'hidden';
   document.getElementById('modal-close').focus();
@@ -224,59 +207,6 @@ modalShot.addEventListener('pointercancel', () => {
 
 // ── The card ──────────────────────────────────────────────────────────────────
 
-// Clicking a name picks that row out; nothing is re-derived until the button below
-// the table is pressed. The row already submitted is what a pick would change FROM,
-// so clicking it clears the pick instead of setting one, and a row the panel's unit
-// cards cannot be credited to would only earn a 409, so it is not pickable at all.
-function playerCell(row, index, isSubmitter, envelope) {
-  const name = row.player || '(unnamed)';
-  const teamOnly = envelope.submitter_team_only;
-  const barred = teamOnly !== null && teamOnly !== undefined && row.team !== teamOnly;
-
-  if (!envelope.submitter_selectable) return el('span', null, name);
-  if (isSubmitter) {
-    const chosen = el('button', 'pick-name', name);
-    chosen.type = 'button';
-    chosen.title = `${name} is the submitter this battle is credited to`;
-    chosen.addEventListener('click', () => pick(null));
-    return chosen;
-  }
-  if (barred) {
-    const plain = el('span', 'barred', name);
-    plain.title = `This ${envelope.report.game} panel holds team ${teamOnly}'s unit `
-      + 'cards only, so its kills cannot be credited to this player.';
-    return plain;
-  }
-  const button = el('button', 'pick-name', name);
-  button.type = 'button';
-  button.title = `Pick ${name}, then press Change submitter`;
-  button.addEventListener('click', () => pick(index));
-  return button;
-}
-
-// Picking is local: it moves a mark in the table and arms the button. Picking the row
-// already credited, or the same row twice, disarms it again.
-function pick(index) {
-  if (reckoning) return;
-  pendingIndex = index === pendingIndex || index === (current && current.submitter_index)
-    ? null : index;
-  submitterStatus.textContent = '';
-  submitterStatus.className = 'submitter-status';
-  renderCardRows(current, pickerRows);
-  armChangeButton();
-}
-
-// The button is only pressable with a different name picked, and says whose name.
-function armChangeButton() {
-  const rows = current && current.stats && current.stats.rows;
-  const picked = pendingIndex !== null && rows ? rows[pendingIndex] : null;
-  changeBtn.disabled = picked === null || reckoning;
-  changeBtn.className = picked === null ? 'gtab' : 'gtab-on';
-  changeBtn.title = picked === null
-    ? 'Pick a different name in the table first'
-    : `Credit this battle to ${picked.player || '(unnamed)'}`;
-}
-
 // A cell holding one marked value: the grid cell aligns, the inner span carries the
 // underline so it ends where the number does.
 function wrap(inner) {
@@ -313,15 +243,13 @@ function renderCardRows(envelope, target) {
 
   stats.rows.forEach((row, i) => {
     const isSubmitter = i === envelope.submitter_index;
-    const isPicked = i === pendingIndex;
-    const line = el('div', `row r-card${isSubmitter ? ' is-submitter' : ''}`
-      + `${isPicked ? ' is-picked' : ''}`);
+    const line = el('div', `row r-card${isSubmitter ? ' is-submitter' : ''}`);
     // An enemy row's deployed strength is one of the values summed into E, so it is
     // marked here the same way the inspector marks it.
     const feeds = row.team !== ownTeam && row.men_deployed !== null;
     line.append(
-      el('span', 'mark', isSubmitter ? '▸' : (isPicked ? '▹' : '')),
-      playerCell(row, i, isSubmitter, envelope),
+      el('span', 'mark', isSubmitter ? '▸' : ''),
+      el('span', null, row.player || '(unnamed)'),
       el('span', 'team', fmtInt(row.team)),
       // The underline marks the value, not its column, so it is drawn on an inner span.
       feeds ? wrap(el('span', 'feeds', fmtInt(row.men_deployed)))
@@ -382,7 +310,7 @@ function renderScoreboard(envelope) {
       + `${row.score === null ? ' unscored' : ''}`);
     line.append(
       el('span', 'mark', row.isSubmitter ? '\u25b8' : ''),
-      el('span', 'who', row.player),
+      whoCell(row),
       el('span', 'terms', row.score === null
         ? 'no kills shown for this army'
         : `${fmtInt(row.kills)} / ${fmtInt(row.enemyDeployed)} \u00b7 ${row.teamSize}`),
@@ -391,6 +319,32 @@ function renderScoreboard(envelope) {
     );
     scoreRows.appendChild(line);
   });
+}
+
+// The name is the control: clicking it says this row is you, and the record is
+// re-derived from it — no second reading of the screenshot, since the table it is
+// derived from was stored with it. A record read before the table was transcribed
+// has nothing to choose between, so its name is plain text.
+function whoCell(row) {
+  // A player this panel cannot score is not a player to file it under: their kills
+  // were never on screen, and filing it under them would store a nought that reads
+  // like a real result everywhere it is counted afterwards.
+  if (row.isSubmitter || row.score === null
+      || !current || !current.submitter_selectable) {
+    const plain = el('span', 'who', row.player);
+    if (row.isSubmitter) {
+      plain.title = `${row.player} is the player this battle is filed under`;
+    } else if (row.score === null) {
+      plain.title = 'This panel shows no kills for this army, so the battle cannot'
+        + ' be filed under this player';
+    }
+    return plain;
+  }
+  const button = el('button', 'who pick-name', row.player);
+  button.type = 'button';
+  button.title = `File this battle under ${row.player}`;
+  button.addEventListener('click', () => setSubmitter(row.index));
+  return button;
 }
 
 // Bars are read against each other, so the longest is the best score on this panel
@@ -416,26 +370,6 @@ function markGame(game) {
   gameChips.querySelectorAll('span').forEach((chip) => {
     chip.className = chip.dataset.game === game ? 'gtab-on' : 'gtab';
   });
-}
-
-function renderTiles(envelope) {
-  const { total_killed: killed, total_deployed: deployed } = envelope.report;
-  const ratio = deployed > 0 ? killed / deployed : null;
-  const counted = teamSize(envelope.stats, envelope.submitter_index);
-  const n = counted === null ? 1 : counted;
-  const score = ratio === null ? null : n * ratio;
-
-  document.getElementById('stat-killed').textContent = fmtInt(killed);
-  document.getElementById('stat-deployed').textContent = fmtInt(deployed);
-  document.getElementById('stat-ke').textContent = fmtScore(ratio);
-  document.getElementById('stat-score').textContent = fmtScore(score);
-
-  // The same reckoning written out with this battle's own numbers in it.
-  document.getElementById('formula-terms').textContent =
-    `K ${fmtInt(killed)} · E ${fmtInt(deployed)} · K/E ${fmtScore(ratio)}`
-    + ` · N ${counted === null ? `${n} (assumed)` : n}`;
-  document.getElementById('formula-score').textContent = `Score ${fmtScore(score)}`;
-  return score;
 }
 
 // Where this battle falls among the ones already recorded for its own game. The
@@ -487,8 +421,7 @@ let reckoning = false;
 async function setSubmitter(index) {
   if (!current || reckoning || index === current.submitter_index) return;
   reckoning = true;
-  changeBtn.disabled = true;
-  pickerRows.classList.add('busy');
+  scoreRows.classList.add('busy');
   submitterStatus.className = 'submitter-status';
   submitterStatus.textContent = 'Re-reckoning…';
   try {
@@ -506,24 +439,18 @@ async function setSubmitter(index) {
     submitterStatus.textContent = err.message;
   } finally {
     reckoning = false;
-    pickerRows.classList.remove('busy');
-    armChangeButton();
+    scoreRows.classList.remove('busy');
   }
 }
 
 function show(envelope) {
   current = envelope;
-  pendingIndex = null;
   markGame(envelope.report.game);
   parseTitle.textContent = 'Parsed';
   renderMeta(envelope);
-  const score = renderTiles(envelope);
   renderRecord(envelope);
   renderScoreboard(envelope);
-  inspectBtn.disabled = false;
-  armChangeButton();
-  fillModal(envelope);
-  renderRank(envelope, score);
+  renderRank(envelope, recordScore(envelope));
 }
 
 function colorizeJson(obj) {
@@ -536,17 +463,6 @@ function colorizeJson(obj) {
       return `<span class="tok-num">${num}</span>`;
     },
   );
-}
-
-// The modal is the derivation: the tiles and terms renderTiles wrote, the rank
-// renderRank wrote, and the question those two depend on — which row is you.
-function fillModal(envelope) {
-  const stats = envelope.stats;
-  document.getElementById('modal-game').textContent = envelope.report.game;
-  // The panel's own verdict, and — for a game that times the battle — its clock.
-  document.getElementById('meta-outcome').textContent =
-    [outcomeText(envelope), stats && stats.duration].filter(Boolean).join(' · ');
-  renderCardRows(envelope, pickerRows);
 }
 
 // ── Upload ────────────────────────────────────────────────────────────────────
@@ -583,7 +499,6 @@ function stopProgress() {
 // be mistaken for this one's.
 function clearResult() {
   current = null;
-  pendingIndex = null;
   lastReadSeconds = null;
 
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
@@ -603,20 +518,11 @@ function clearResult() {
   twinMount.innerHTML = '';
   legacyTable.hidden = true;
   legacyRows.innerHTML = '';
-  pickerRows.innerHTML = '';
 
   document.getElementById('panel-json-block').hidden = true;
   document.getElementById('stats-json-block').hidden = true;
   document.getElementById('report-json').textContent = '';
 
-  ['stat-killed', 'stat-deployed', 'stat-ke', 'stat-score']
-    .forEach((id) => { document.getElementById(id).textContent = '—'; });
-  document.getElementById('formula-terms').textContent = 'K — · E — · K/E — · N —';
-  document.getElementById('formula-score').textContent = 'Score —';
-
-  inspectBtn.disabled = true;
-  changeBtn.disabled = true;
-  changeBtn.className = 'gtab';
   submitterStatus.textContent = '';
   submitterStatus.className = 'submitter-status';
   rankLine.textContent = 'no battle to rank yet';

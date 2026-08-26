@@ -327,7 +327,7 @@ def panel_result(game: str, panel: dict) -> dict:
     """
     try:
         stats = derive.stats_from_panel(game, panel)
-        kill_rows, kill_values = derive.card_kills(panel)
+        kill_rows, kill_values = derive.card_kills_for(panel, 0)
         report = derive.report_from_stats(
             stats, 0, kill_values=kill_values, kill_rows=kill_rows
         )

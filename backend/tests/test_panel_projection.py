@@ -9,7 +9,9 @@ because the projection is what is being tested, not the reading.
 
 import pytest
 
-from app.derive import card_kills, report_from_stats, rows_from_panel, stats_from_panel
+from app.derive import (
+    card_kills_for, report_from_stats, rows_from_panel, stats_from_panel,
+)
 
 WARHAMMER = "Warhammer 3 Total War"
 ATTILA = "Attila Total War"
@@ -110,14 +112,14 @@ def test_a_panel_with_no_verdict_reports_none():
 
 
 def test_kills_still_come_from_the_left_grid():
-    kill_rows, kill_values = card_kills(WH3_9)
+    kill_rows, kill_values = card_kills_for(WH3_9, 0)
     assert kill_rows == [[42, 0, 3, 3, 63], [0, 61, 35, 114, None]]
     assert kill_values == [42, 0, 3, 3, 63, 0, 61, 35, 114]
     assert sum(kill_values) == 321
 
 
 def test_an_empty_card_slot_contributes_nothing_and_a_zero_contributes_zero():
-    _, kill_values = card_kills(WH3_9)
+    _, kill_values = card_kills_for(WH3_9, 0)
     assert len(kill_values) == 9
     assert 0 in kill_values
 
@@ -125,7 +127,7 @@ def test_an_empty_card_slot_contributes_nothing_and_a_zero_contributes_zero():
 def test_the_projected_report_is_the_one_todays_prompt_produces():
     """WH3_9 read the old way: kills are the left grid, enemies are the other block."""
     stats = stats_from_panel(WARHAMMER, WH3_9)
-    kill_rows, kill_values = card_kills(WH3_9)
+    kill_rows, kill_values = card_kills_for(WH3_9, 0)
     report = report_from_stats(stats, 0, kill_values=kill_values, kill_rows=kill_rows)
     assert report["player"] == "(Arm)_Katragon"
     assert report["total_killed"] == 321
@@ -154,7 +156,7 @@ def test_a_game_with_no_adapter_is_refused():
 
 
 def test_a_panel_with_no_left_grid_yields_no_kills():
-    kill_rows, kill_values = card_kills({"blocks": []})
+    kill_rows, kill_values = card_kills_for({"blocks": []}, 0)
     assert kill_rows is None and kill_values is None
 
 
@@ -268,9 +270,9 @@ def test_medieval2_carries_its_verdict_and_has_no_clock():
 
 
 def test_medieval2_kills_come_from_the_submitters_own_row():
-    """No unit cards on this panel, so card_kills finds nothing and derive falls back
-    to the kills column — which is where Medieval 2 has always read them."""
-    assert card_kills(M2TW_1) == (None, None)
+    """No unit cards on this panel, so card_kills_for finds nothing and derive falls
+    back to the kills column — which is where Medieval 2 has always read them."""
+    assert card_kills_for(M2TW_1, 0) == (None, None)
     stats = stats_from_panel(MEDIEVAL2, M2TW_1)
     report = report_from_stats(stats, 0)
     assert report["player"] == "(Arm)_Pdawg"
@@ -497,3 +499,43 @@ def test_the_napoleon_report_reads_its_own_row_and_the_other_team():
     assert report["total_killed"] == 2044
     assert report["enemy_deployed_values"] == [2344, 2004]
     assert report["total_deployed"] == 4348
+
+
+def test_each_card_grid_is_credited_to_the_row_that_owns_it():
+    """The second identifiable player on a card panel earns their own kills, not the
+    first player's. This is what the "cards" field was transcribed for."""
+    left_rows, left = card_kills_for(WH3_9, 0)     # (Arm)_Katragon, cards: left
+    right_rows, right = card_kills_for(WH3_9, 2)   # (Arm)_SirPrize, cards: right
+    assert sum(left) == 321 and sum(right) == 211
+    assert left_rows is not right_rows
+
+
+def test_a_row_the_panel_never_marked_earns_nothing():
+    """Their army's cards were not drawn, so there is nothing to credit them."""
+    assert card_kills_for(WH3_9, 1) == (None, None)
+    assert card_kills_for(WH3_9, 3) == (None, None)
+
+
+def test_an_unmarked_panel_still_credits_its_first_row_the_left_grid():
+    """A panel with no highlight read is a reader that missed one, not a battle
+    nobody fought: the old positional rule stands so the record reads as it did."""
+    blind = {
+        "left": WH3_9["left"], "right": WH3_9["right"], "columns": WH3_9["columns"],
+        "blocks": [
+            {"rows": [dict(row, cards=None) for row in block["rows"]]}
+            for block in WH3_9["blocks"]
+        ],
+    }
+    _, first = card_kills_for(blind, 0)
+    assert sum(first) == 321
+    assert card_kills_for(blind, 2) == (None, None)
+
+
+def test_the_second_player_scores_from_their_own_grid_and_their_own_enemies():
+    stats = stats_from_panel(WARHAMMER, WH3_9)
+    rows, values = card_kills_for(WH3_9, 2)
+    report = report_from_stats(stats, 2, kill_values=values, kill_rows=rows)
+    assert report["player"] == "(Arm)_SirPrize"
+    assert report["total_killed"] == 211
+    assert report["enemy_deployed_values"] == [500, 1004]
+    assert report["total_deployed"] == 1504

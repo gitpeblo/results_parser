@@ -116,14 +116,21 @@ def test_the_upload_page_loads_the_twin_renderer():
 
 
 def test_the_record_and_the_scores_are_both_shown_without_a_click():
-    """The twin says what the panel said, the scoreboard what it was worth, and
-    neither is behind a button. What the button opens is the reckoning behind them."""
+    """The twin says what the panel said and the scoreboard what it was worth, both
+    on the page. The only thing behind a click is the screenshot at size."""
     page = (STATIC_DIR / "index.html").read_text()
     assert '<div id="twin"' in page
     assert '<div id="score-rows">' in page
-    assert 'id="inspect" disabled>Reckoning<' in page
-    # The screenshot is beside the record, so the modal no longer carries one.
-    assert "modal-image" not in page
+    assert '<div class="modal-inspect"' in page
+
+
+def test_nothing_is_left_of_the_pane_the_scoreboard_replaced():
+    """Its tiles and its picker are both on the page now, so a button opening a
+    second copy of them would be two answers to the same question."""
+    page = (STATIC_DIR / "index.html").read_text()
+    for gone in ('id="modal-score"', 'id="stat-score"', 'id="picker-rows"',
+                 'id="change-submitter"', 'id="inspect"'):
+        assert gone not in page, gone
 
 
 # ── The twin reads English whatever the panel's language ──────────────────────

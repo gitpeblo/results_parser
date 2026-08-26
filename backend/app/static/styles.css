@@ -854,3 +854,13 @@ pre {
 .panel-head .progress-line { display: flex; align-items: center; gap: 6px;
   min-width: 0; }
 .panel-head #fencing { flex: 0 0 auto; }
+
+/* A scoreboard name is the control for filing the battle under that player: the
+   record is re-derived from whichever row is clicked, so the names carry the
+   affordance and the one already filed under carries none. */
+.r-score .pick-name { background: none; border: none; padding: 0; text-align: left;
+  font: inherit; color: var(--text-2); cursor: pointer; }
+.r-score .pick-name:hover, .r-score .pick-name:focus-visible {
+  color: var(--accent-lit); outline: none; text-decoration: underline;
+  text-underline-offset: 3px; }
+#score-rows.busy { opacity: .5; pointer-events: none; }

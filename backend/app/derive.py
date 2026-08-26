@@ -24,31 +24,13 @@ INT_FIELDS = (
 )
 
 
-# Games whose panel reports kills on unit cards instead of in a table column. Their
-# kills belong to one army rather than to one row, so choosing a different submitter
-# leaves the kill total alone — and may only choose within that army's team.
+# Games whose panel reports kills on unit cards instead of in a table column. Both
+# columns are transcribed and each row says which one is its own, so choosing a
+# different submitter now moves the kills with it rather than leaving them behind.
 CARD_KILL_GAMES = {
     "Attila Total War",
     "Warhammer 3 Total War",
 }
-
-
-def card_grid_team(stats: dict) -> int | None:
-    """Which team the card grid was read from: the one in the top block.
-
-    These panels draw the submitting player's own army in the LEFT column, and that
-    army is the table's top block. The screenshots settle it arithmetically: a
-    Warhammer battle whose left column shows 772 kills sits above a top block that
-    lost 42 men, so the left column cannot be the lower block's — no army kills more
-    than the enemy lost. Attila reads the same way.
-
-    Returns None when there are no rows to read a team from.
-    """
-    rows = stats.get("rows") if isinstance(stats, dict) else None
-    if not isinstance(rows, list) or not rows:
-        return None
-    first = rows[0]
-    return first.get("team") if isinstance(first, dict) else None
 
 
 def _stats_row(team: int, row: dict) -> dict:
@@ -196,16 +178,47 @@ def stats_from_panel(game: str, panel: dict) -> dict:
     }
 
 
-def card_kills(panel: dict) -> tuple[list | None, list | None]:
-    """The kills a card-grid panel credits, as the grid and as a flat list.
+def _panel_rows(panel: dict) -> list[dict]:
+    """Every panel row flattened in the order rows_from_panel produces them."""
+    if not isinstance(panel, dict):
+        return []
+    for key in ("blocks", "groups", "teams"):
+        groups = panel.get(key)
+        if isinstance(groups, list):
+            return [row for group in groups for row in (group.get("rows") or [])]
+    rows = panel.get("rows")
+    return rows if isinstance(rows, list) else []
 
-    Still the LEFT grid, still the whole of it — the same numbers today's prompt
-    produces. The panel now also holds the right grid, and says on each row which side
-    that row's cards are on, but nothing reads either yet: crediting a grid to the
-    player who earned it is the step after this one.
+
+def _grid(panel: dict, side: str | None) -> list | None:
+    grid = (panel.get(side) or {}).get("grid") if side else None
+    return grid if isinstance(grid, list) and grid else None
+
+
+def card_kills_for(panel: dict, index: int) -> tuple[list | None, list | None]:
+    """The kills one row of a card panel earned, as the grid and as a flat list.
+
+    A card panel draws one army's cards per side and marks the row each side belongs
+    to, so which grid a player is credited is that row's own business — not the
+    record's. This is what makes both identifiable players on such a screenshot
+    scoreable, and what stops the second one being handed the first one's kills.
+
+    A row the panel did not mark earns nothing: its army's cards were never drawn.
+    The one exception is a panel where NO row is marked, which is a highlight the
+    reader failed to see rather than a battle nobody fought — there the old positional
+    rule stands, and the first row takes the left grid, so such a record reads as it
+    always did instead of silently scoring zero.
     """
-    grid = (panel.get("left") or {}).get("grid") if isinstance(panel, dict) else None
-    if not isinstance(grid, list) or not grid:
+    rows = _panel_rows(panel)
+    if not 0 <= index < len(rows):
+        return None, None
+
+    side = rows[index].get("cards")
+    if side is None and not any(row.get("cards") for row in rows):
+        side = "left" if index == 0 else None
+
+    grid = _grid(panel, side)
+    if grid is None:
         return None, None
     return grid, [cell for row in grid for cell in row if cell is not None]
 

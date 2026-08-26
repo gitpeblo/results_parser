@@ -128,6 +128,8 @@
               <div class="scoreboard-head">
                 <div class="hd">Scoreboard</div>
                 <div class="mi" id="scoreboard-note">nothing read yet</div>
+                <div class="mi" id="rank-line">no battle to rank yet</div>
+                <div class="mi" id="submitter-status" role="status"></div>
               </div>
               <div id="score-rows">
                 <div class="row r-score empty"><span></span><span>every player this panel can score lands here</span><span></span><span></span><span></span></div>
@@ -154,7 +156,6 @@
                     <summary>Stats JSON</summary><pre id="stats-json"></pre>
                   </details>
                   <details><summary>Report JSON</summary><pre id="report-json"></pre></details>
-                  <button type="button" class="gtab" id="inspect" disabled>Reckoning</button>
                 </div>
               </div>
             </div>
@@ -192,42 +193,6 @@
             <span></span><span>Player</span><span>Team</span><span>Deployed</span><span>Lost</span><span>Kills</span>
           </div>
           <div id="modal-legacy-rows"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-data" id="modal-score" hidden>
-      <div class="group-head" style="margin-bottom:14px">
-        <span class="hd" id="modal-game"></span>
-        <span class="meta" id="meta-outcome"></span>
-      </div>
-
-      <div class="tiles four">
-        <div class="tile"><div class="kl">Enemies slain</div><div class="kv" id="stat-killed">—</div></div>
-        <div class="tile"><div class="kl">Enemies deployed</div><div class="kv" id="stat-deployed">—</div></div>
-        <div class="tile"><div class="kl">K / E</div><div class="kv" id="stat-ke">—</div></div>
-        <div class="tile hot"><div class="kl">Score</div><div class="kv" id="stat-score">—</div></div>
-      </div>
-      <div class="mi formula-values">
-        <span id="formula-terms"></span>
-        <span id="formula-score"></span>
-      </div>
-
-      <div class="group">
-        <div class="group-head">
-          <span class="hd">Whose battle is this?</span>
-          <span class="meta">K, E and N all follow from the answer</span>
-        </div>
-        <div class="card-table">
-          <div class="ch r-card">
-            <span></span><span>Player</span><span>Team</span><span>Deployed</span><span>Lost</span><span>Kills</span>
-          </div>
-          <div id="picker-rows"></div>
-        </div>
-        <div class="card-actions">
-          <button type="button" class="gtab" id="change-submitter" disabled>Change submitter</button>
-          <span class="submitter-status" id="submitter-status" role="status"></span>
-          <span class="mi" id="rank-line">no battle to rank yet</span>
         </div>
       </div>
     </div>

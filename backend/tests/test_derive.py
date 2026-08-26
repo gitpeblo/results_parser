@@ -1,6 +1,6 @@
 import pytest
 
-from app.derive import card_grid_team, report_from_stats
+from app.derive import report_from_stats
 
 
 def row(team, player, deployed, lost, remaining, killed, prisoners):
@@ -311,16 +311,6 @@ def test_choosing_a_team_mate_keeps_the_card_kills_and_the_enemy_set():
 
 # Which team the stored card grid belongs to, so a submitter cannot be moved to a
 # team whose kills the grid does not hold.
-def test_the_card_grid_belongs_to_the_top_block():
-    assert card_grid_team(ATTILA_3V3) == 1
-    assert card_grid_team(WARHAMMER_2V2) == 1
-
-
-def test_a_table_with_no_rows_has_no_card_grid_team():
-    assert card_grid_team({"rows": []}) is None
-    assert card_grid_team({}) is None
-
-
 # Rome's scroll names each army's role instead of numbering blocks: your army and
 # your allies read as team 1, the opposing armies as team 2. It shows deployed, kills
 # and survivors — there is no losses column at all. The 2v2 from the reference

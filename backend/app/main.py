@@ -129,28 +129,14 @@ def set_submitter(
                 "so its report cannot be re-derived."
             ),
         )
-    # A game that reads kills off unit cards keeps them: they are the army's, not the
-    # chosen row's, so they survive the re-derivation untouched. What they cannot
-    # survive is a jump to the other team, whose cards are in the grid this record
-    # does not hold.
+    # A game that reads kills off unit cards credits the CHOSEN row's own grid. Both
+    # grids are transcribed and each says which row it belongs to, so a record no
+    # longer holds one army's kills to be handed to whoever is picked — and there is
+    # no longer a team to be barred from choosing.
     kill_values = None
     kill_rows = None
-    if record.game in derive.CARD_KILL_GAMES:
-        rows = record.stats.get("rows") or []
-        allowed_team = derive.card_grid_team(record.stats)
-        if 0 <= submitter_index < len(rows):
-            chosen_team = rows[submitter_index].get("team")
-            if chosen_team != allowed_team:
-                raise HTTPException(
-                    status_code=409,
-                    detail=(
-                        f"This {record.game} result holds the unit cards of team "
-                        f"{allowed_team} only, so its kills cannot be credited to "
-                        f"team {chosen_team}. Choose a player on team {allowed_team}."
-                    ),
-                )
-        kill_values = record.kill_values
-        kill_rows = record.kill_rows
+    if record.game in derive.CARD_KILL_GAMES and record.panel is not None:
+        kill_rows, kill_values = derive.card_kills_for(record.panel, submitter_index)
     try:
         report = derive.report_from_stats(
             record.stats, submitter_index, kill_values=kill_values, kill_rows=kill_rows
