@@ -351,3 +351,74 @@ def test_a_group_naming_no_role_is_refused():
 def test_a_group_naming_an_unknown_role_is_refused():
     with pytest.raises(ValueError):
         rows_from_panel(ROME, {"groups": [{"role": "spectator", "rows": [{}]}]})
+
+
+# ── Shogun 2: a header strip, then blocks in frames of their own ──────────────
+
+SHOGUN2 = "Shogun 2 Total War"
+
+# S2TW_0. The margin labels are the blocks' own names for themselves and do NOT
+# follow position: this panel puts the loser first, and S2TW_1 puts the winner first.
+S2TW_0 = {
+    "verdict": "Niederlage",
+    "duration": "00:16:58",
+    "columns": [
+        {"label": "General", "field": "player"},
+        {"label": "Aufgestellt", "field": "men_deployed"},
+        {"label": "Verluste", "field": "men_lost"},
+        {"label": "Feinde getötet", "field": "enemies_killed"},
+    ],
+    "blocks": [
+        {"label": "Verlierer", "rows": [
+            {"player": "(Arm)_HMS Artibella", "men_deployed": 2220,
+             "men_lost": 1534, "enemies_killed": 760},
+            {"player": "(Arm)_Katragon", "men_deployed": 1760,
+             "men_lost": 1561, "enemies_killed": 1181},
+        ]},
+        {"label": "Sieger", "rows": [
+            {"player": "Romeo", "men_deployed": 2104,
+             "men_lost": 435, "enemies_killed": 1172},
+            {"player": "Strategist 2", "men_deployed": 2000,
+             "men_lost": 1603, "enemies_killed": 1892},
+        ]},
+    ],
+}
+
+
+def test_shogun2_projects_to_what_the_old_flat_prompt_produced():
+    from app.ocr import stats_from_answer
+
+    flat = {"outcome": "Niederlage", "duration": "00:16:58", "rows": [
+        {**row, "team": team}
+        for team, block in enumerate(S2TW_0["blocks"], start=1)
+        for row in block["rows"]
+    ]}
+    assert rows_from_panel(SHOGUN2, S2TW_0) == stats_from_answer(flat)["rows"]
+
+
+def test_shogun2_carries_both_its_verdict_and_its_clock():
+    stats = stats_from_panel(SHOGUN2, S2TW_0)
+    assert stats["outcome"] == "Niederlage"
+    assert stats["duration"] == "00:16:58"
+
+
+def test_a_shogun2_block_is_numbered_by_position_not_by_its_label():
+    """The panel puts the loser first here and the winner first in S2TW_1, so the
+    label cannot be what numbers a block."""
+    rows = rows_from_panel(SHOGUN2, S2TW_0)
+    assert [row["team"] for row in rows] == [1, 1, 2, 2]
+    assert rows[0]["player"] == "(Arm)_HMS Artibella"
+
+
+def test_shogun2_has_no_survivors_column_so_it_projects_as_null():
+    row = rows_from_panel(SHOGUN2, S2TW_0)[0]
+    assert row["men_remaining"] is None
+    assert row["enemies_killed"] == 760
+
+
+def test_the_shogun2_report_reads_kills_from_the_submitters_row():
+    stats = stats_from_panel(SHOGUN2, S2TW_0)
+    report = report_from_stats(stats, 1)
+    assert report["player"] == "(Arm)_Katragon"
+    assert report["total_killed"] == 1181
+    assert report["total_deployed"] == 4104

@@ -19,6 +19,9 @@ const TWIN_LAYOUTS = {
   // Rome names its groups instead of dividing them: each sits under a heading saying
   // whose army it is, so it needs no rule between them.
   'Rome Total War': { regions: 'single', verdict: true, title: true, groups: true },
+  // Shogun 2 puts its verdict and clock in one strip along the top, then frames each
+  // block separately and names it in its own margin.
+  'Shogun 2 Total War': { regions: 'single', strip: true, framed: true },
 };
 
 function twinSupports(game) {
@@ -108,7 +111,7 @@ function twinSide(side, layout, className) {
 const MARKS = { victor: '◈ victor', defeated: '◇ defeated' };
 
 function twinBlock(block, columns, options = {}) {
-  const box = el('div', 'twin-block');
+  const box = el('div', `twin-block${options.framed ? ' twin-framed' : ''}`);
   // A panel that repeats its header above every block gets one each; a panel that
   // heads the whole table once gets it once, from the caller.
   if (options.rule) box.appendChild(el('div', 'twin-rule'));
@@ -146,6 +149,13 @@ function twinCentre(panel, layout) {
 // in what divides the blocks.
 function twinSingle(panel, layout) {
   const frame = el('div', 'twin twin-single');
+  // One strip carrying the verdict and the clock, the way Shogun 2 heads its panel.
+  if (layout.strip) {
+    const strip = el('div', 'twin-strip');
+    strip.appendChild(el('span', 'twin-verdict', panel.verdict || '—'));
+    if (panel.duration) strip.appendChild(el('span', 'twin-duration', panel.duration));
+    frame.appendChild(strip);
+  }
   if (layout.verdict && panel.verdict) {
     frame.appendChild(el('div', 'twin-verdict', panel.verdict));
   }
@@ -160,10 +170,17 @@ function twinSingle(panel, layout) {
   const groups = layout.groups ? panel.groups : panel.blocks;
   (groups || []).forEach((group, i) => {
     frame.appendChild(twinBlock(group, columns, {
-      sharedHeader: true, rule: !layout.groups && i > 0,
+      sharedHeader: true,
+      // A bare rule is Medieval 2's whole division. A panel that names its groups, or
+      // frames them, needs nothing drawn between.
+      rule: !layout.groups && !layout.framed && i > 0,
+      framed: layout.framed,
     }));
   });
-  if (panel.duration) frame.appendChild(el('div', 'twin-duration', panel.duration));
+  // Panels that foot the table with the clock rather than heading it with one.
+  if (panel.duration && !layout.strip) {
+    frame.appendChild(el('div', 'twin-duration', panel.duration));
+  }
   return frame;
 }
 

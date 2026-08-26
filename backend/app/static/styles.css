@@ -746,3 +746,10 @@ pre {
 /* A group's own name for itself, where the panel gives it one. */
 .twin-group { font: 600 11px/1.9 'Barlow Condensed', sans-serif;
   letter-spacing: .05em; opacity: .8; border-bottom: 1px solid var(--line); }
+/* Shogun 2 heads its panel with one strip holding the verdict and the clock, and
+   frames each block on its own. */
+.twin-strip { display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; margin-bottom: 10px; }
+.twin-framed { border: 1px solid var(--line); padding: 6px 8px; margin-bottom: 8px;
+  background: rgba(6, 4, 3, .4); }
+.twin-framed .twin-group { border-bottom: none; }

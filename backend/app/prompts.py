@@ -542,21 +542,44 @@ The screenshot may be in English, German, Italian, Spanish, or another language.
 Infer the language from the screenshot itself and identify table columns by meaning,
 not by one specific word or translation.
 
+Transcribe the panel as the panel is LAID OUT, not as a summary of it. Report every
+number it shows and every word that labels one, so that the transcription can be set
+beside the screenshot and checked position by position.
+
 Return ONLY JSON matching this schema:
 
 {
-  "outcome": "Niederlage",
+  "verdict": "Niederlage",
   "duration": "00:16:58",
-  "rows": [
+  "columns": [
+    {"label": "General",        "field": "player"},
+    {"label": "Aufgestellt",    "field": "men_deployed"},
+    {"label": "Verluste",       "field": "men_lost"},
+    {"label": "Feinde get\u00f6tet", "field": "enemies_killed"}
+  ],
+  "blocks": [
     {
-      "team": 1,
-      "player": "(Arm)_HMS Artibella",
-      "men_deployed": 2220,
-      "men_lost": 1534,
-      "enemies_killed": 760
+      "label": "Verlierer",
+      "rows": [
+        {"player": "(Arm)_HMS Artibella", "men_deployed": 2220,
+         "men_lost": 1534, "enemies_killed": 760}
+      ]
     }
   ]
 }
+
+THE PANEL'S OWN LABELS
+
+- "verdict": the text centred in the header strip along the top of the panel,
+  verbatim in the screenshot language ("Niederlage", "Sieg", "Defeat", ...);
+- "duration": the battle-duration clock at the RIGHT end of that same strip,
+  verbatim as it reads there, for example "00:16:58". Report the clock only, never
+  its label ("Gefechtsdauer", "Battle duration");
+- "columns": one entry per column the panel shows, LEFT TO RIGHT in its own order.
+  "label" is the header VERBATIM in the screenshot's language. This panel DOES head
+  its name column — "General" in both English and German — so report that label
+  rather than null. "field" says which value the column holds;
+- either of "verdict" and "duration" is null if it is not visible. Never invent one.
 
 WHAT TO READ
 
@@ -584,15 +607,21 @@ player name, then that player's numbers.
   and numbers. A 1v1 gives one row per block, a 2v2 two, and larger battles more;
 - there may be TWO blocks, but there may also be THREE or more, or only ONE.
   Count the framed blocks before reading any number — never assume the count;
-- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a
-  block that block's number as "team";
+- emit the blocks strictly TOP to BOTTOM, as entries of "blocks". Their order IS
+  their numbering, so no block carries a number of its own;
+- "label": the word in the block's own LEFT MARGIN, beside its faction banner,
+  naming that block winner or loser — "Sieger", "Verlierer", "Winner", "Loser".
+  Report it VERBATIM in the screenshot's language, and null where none is drawn;
+- that label does NOT follow position. The winning block may be the upper one or the
+  lower one, so read each block's own margin rather than inferring from the verdict
+  or from which block comes first;
 - blocks need NOT contain the same number of rows: uneven line-ups occur;
 - emit the rows in the order they appear on screen, top block first and top row
   first within a block;
 - each block carries a faction banner and a winner/loser label in the LEFT MARGIN.
   Use them to confirm where one block ends and the next begins, and nothing else:
   they never change the numbering, which follows position alone;
-- team numbers describe POSITION ONLY. No block is "friendly" and no block is
+- block order describes POSITION ONLY. No block is "friendly" and no block is
   "enemy" — that is decided later, outside this transcription;
 - clan or team tags inside player names are NOT team indicators: the same tag can
   appear in more than one block. Use the framed blocks, never the names.
@@ -601,7 +630,6 @@ PER-ROW FIELDS
 
 For every player row, in every block, report:
 
-- "team": the block number, counted from the top;
 - "player": the player name as written in the panel's own name column, transcribed
   verbatim, including any clan tag, punctuation, digits or symbols;
 - "men_deployed": the deployed / placed / initial / starting army strength;
@@ -612,7 +640,7 @@ Identify each column by meaning, from the panel's own header row and language.
 Equivalent labels include deployed / aufgestellt / placed / fielded / initial,
 losses / verluste / casualties / lost, and enemies killed / feinde getötet / slain.
 
-"outcome" is the verdict text in the header strip, transcribed verbatim in the
+"verdict" is the verdict text in the header strip, transcribed verbatim in the
 screenshot language ("Niederlage", "Victory", "Sieg", ...).
 
 "duration" is the battle-duration clock at the right end of the header strip,
@@ -624,7 +652,7 @@ MISSING AND UNREADABLE VALUES
 - if a numeric cell is genuinely absent or you cannot read it, emit null;
 - never guess, and never substitute 0 for a value you could not read;
 - a cell that really shows 0 is 0. Do not confuse 0 with null;
-- if no verdict text is visible, "outcome" is null; if no clock is visible,
+- if no verdict text is visible, "verdict" is null; if no clock is visible,
   "duration" is null;
 - read small glyphs by shape rather than defaulting to a round number: a 4 has an
   open diagonal and a stem, a 0 is a closed loop.
@@ -643,16 +671,21 @@ Do NOT report:
 
 FINAL VERIFICATION:
 
-1. Every player row visible inside the results panel appears exactly once in "rows".
-2. "rows" is in top-to-bottom screen order.
-3. Team numbers start at 1 for the top block and increase downward with no gaps.
-4. The number of distinct team numbers equals the number of framed blocks you counted.
+1. Every player row visible inside the results panel appears exactly once, in its
+   own block.
+2. "blocks" is in top-to-bottom screen order, and so are the rows inside each block.
+3. "blocks" holds one entry per framed block you counted.
+4. Every block carries the word from its own left margin as "label", verbatim, or
+   null where none is drawn — and that label was read from the margin, never inferred
+   from the block's position or from the verdict.
 5. No row was emitted for the empty space at the bottom of a block, and no block was
    padded out or trimmed to match another block's size.
-6. Every name in "rows" was read from the panel's name column, never from the lobby's
+6. Every name was read from the panel's name column, never from the lobby's
    player list.
-7. Every row carries all five fields; unreadable numeric cells are null, not 0.
-8. Column identification is based on semantic meaning in the screenshot language, not
+7. Every row carries all four fields; unreadable numeric cells are null, not 0.
+8. "columns" holds one entry per column the panel shows, in the panel's order, every
+   label verbatim, and the name column's own header reported rather than null.
+9. Column identification is based on semantic meaning in the screenshot language, not
    on any single hard-coded label.
 
 Return JSON only.
@@ -1097,7 +1130,6 @@ Return JSON only.
 # Games whose prompt transcribes a flat results table. Everything the report needs is
 # selected out of it later, in derive.py.
 STATS_GAMES = {
-    "Shogun 2 Total War",
     "Napoleon Total War",
 }
 
@@ -1108,6 +1140,7 @@ PANEL_GAMES = {
     "Attila Total War",
     "Medieval 2 Total War",
     "Rome Total War",
+    "Shogun 2 Total War",
     "Warhammer 3 Total War",
 }
 

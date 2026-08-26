@@ -129,6 +129,7 @@ _ADAPTERS = {
     "Attila Total War": _rows_from_blocks,
     "Medieval 2 Total War": _rows_from_blocks,
     "Rome Total War": _rows_from_groups,
+    "Shogun 2 Total War": _rows_from_blocks,
 }
 
 
