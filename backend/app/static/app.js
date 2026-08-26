@@ -11,6 +11,7 @@ const progressNote = document.getElementById('progress-note');
 const fileInput = document.getElementById('file');
 const statusLine = document.getElementById('status');
 const parseMeta = document.getElementById('parse-meta');
+const parseTitle = document.getElementById('parse-title');
 const rankLine = document.getElementById('rank-line');
 // Two places a row table can be drawn: the record's own, and the modal's picker.
 const legacyRows = document.getElementById('card-rows');
@@ -514,6 +515,7 @@ function show(envelope) {
   current = envelope;
   pendingIndex = null;
   markGame(envelope.report.game);
+  parseTitle.textContent = 'Parsed';
   renderMeta(envelope);
   const score = renderTiles(envelope);
   renderRecord(envelope);
@@ -557,6 +559,9 @@ let progressTimer = null;
 function startProgress() {
   const started = performance.now();
   progressNote.textContent = READING;
+  // The title steps aside for the bar rather than sitting beside it, so the header
+  // says one thing at a time.
+  parseTitle.hidden = true;
   progress.hidden = false;
   progressTimer = setInterval(() => {
     const seconds = Math.round((performance.now() - started) / 1000);
@@ -569,6 +574,7 @@ function stopProgress() {
   progressTimer = null;
   progress.hidden = true;
   progressNote.textContent = '';
+  parseTitle.hidden = false;
 }
 
 
@@ -586,6 +592,7 @@ function clearResult() {
   thumbImg.removeAttribute('src');
   modalImg.removeAttribute('src');
 
+  parseTitle.textContent = 'Last parse';
   parseMeta.textContent = 'nothing read yet';
   document.getElementById('scoreboard-note').textContent = 'nothing read yet';
   scoreRows.innerHTML = '';

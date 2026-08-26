@@ -323,6 +323,10 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 
 /* ── Upload page ───────────────────────────────────────────────────────────── */
 .upload-grid { display: grid; grid-template-columns: 1fr 372px; gap: 10px; }
+/* The dropzone and the panel explaining the score are the grid's only children now,
+   so they stretch to one another and their bottoms line up. The status line sits
+   below the grid, where it costs nothing until there is something to say. */
+#status-row:empty, #status-row:has(#status:empty) { display: none; }
 
 #drop {
   position: relative; overflow: hidden;
@@ -824,3 +828,14 @@ pre {
   align-self: center; }
 .bar > span { display: block; height: 100%; background: var(--accent);
   border-radius: 1px; }
+
+/* ── Reading, in the card's own header ────────────────────────────────────────
+   The progress used to sit under the dropzone, which put it a panel away from the
+   card it was filling. It takes the title's place while a read is under way, and
+   the title says "Parsed" once one has landed. */
+.panel-head #progress:not([hidden]) { flex: 1 1 auto; min-width: 0; display: flex;
+  align-items: center; gap: 10px; }
+.panel-head #progress .bar { flex: 0 0 120px; height: 3px; }
+.panel-head .progress-line { display: flex; align-items: center; gap: 6px;
+  min-width: 0; }
+.panel-head #fencing { flex: 0 0 auto; }
