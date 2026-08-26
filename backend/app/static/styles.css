@@ -625,7 +625,8 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
    regions — so its pane is sized to what the widest real twin asks for (Attila's
    707px with eight cards a row) and the image takes whatever is left. */
 #modal.wide .modal-inner { max-width: 1640px; }
-.modal-inspect { display: flex; width: 100%; min-width: 0; align-items: stretch; }
+.modal-inspect { display: flex; width: 100%; min-width: 0; align-items: stretch;
+  height: calc(100vh - 48px); }
 .modal-shot {
   flex: 1 1 auto; min-width: 0; position: relative; overflow: hidden;
   background: rgba(3, 2, 1, 0.9); border-right: 1px solid var(--line);
@@ -635,9 +636,8 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 .modal-shot.zoomed { cursor: grab; }
 .modal-shot.zoomed:active { cursor: grabbing; }
 #modal-img {
-  max-width: 100%; max-height: calc(100vh - 48px); display: block;
-  transform-origin: center center; will-change: transform;
-  image-rendering: pixelated;
+  position: absolute; display: block;
+  max-width: none; max-height: none;
 }
 .shot-hint {
   position: absolute; left: 0; right: 0; bottom: 6px; text-align: center;
@@ -645,7 +645,7 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 }
 .modal-twin {
   flex: 0 0 auto; min-width: 0; max-width: 58%;
-  padding: 14px 16px; overflow: auto; max-height: calc(100vh - 48px);
+  padding: 14px 16px; overflow: auto;
 }
 .modal-twin .twin-mount { overflow: visible; }
 .modal-twin > .group-head { padding-right: 26px; margin-bottom: 12px; }

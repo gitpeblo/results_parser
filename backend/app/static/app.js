@@ -101,19 +101,48 @@ function fillInspect(envelope) {
   modalLegacy.hidden = drawable;
   if (drawable) renderTwin(game, panel, modalTwin);
   else renderCardRows(envelope, modalLegacyRows);
-  resetZoom();
+
+  // The pane is only its final size once the twin beside it has been laid out, and
+  // the natural size is only known once the file has decoded.
+  const ready = () => {
+    resetZoom();
+    const native = nativeZoom();
+    document.getElementById('shot-hint').textContent =
+      `${modalImg.naturalWidth}\u00d7${modalImg.naturalHeight}`
+      + ` \u00b7 scroll to zoom (1:1 at ${native.toFixed(1)}\u00d7)`
+      + ' \u00b7 drag to pan \u00b7 double-click to fit';
+  };
+  if (modalImg.complete && modalImg.naturalWidth) requestAnimationFrame(ready);
+  else modalImg.addEventListener('load', ready, { once: true });
 }
 
-// Zoom is a transform on the image, not a change of its layout size, so the pane
-// never reflows and the twin beside it never moves while you look around.
+// Zoom sets the image's own width, so every step is drawn from the original file at
+// the size shown rather than by stretching a copy already rasterised at fit size.
+// Zoom 1 is the whole screenshot in the pane; NATIVE is where one image pixel is one
+// screen pixel, which is as far as there is anything more to see.
 const MAX_ZOOM = 6;
 let zoom = 1;
 let panX = 0;
 let panY = 0;
 let dragging = null;
 
+// The width at which the whole screenshot fits the pane. Recomputed on open, because
+// the pane's size depends on the window and on how wide the twin beside it wants to be.
+function fitWidth() {
+  const pane = modalShot.getBoundingClientRect();
+  const w = modalImg.naturalWidth || 1;
+  const h = modalImg.naturalHeight || 1;
+  return Math.min(pane.width / w, pane.height / h) * w;
+}
+
 function applyZoom() {
-  modalImg.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  const pane = modalShot.getBoundingClientRect();
+  const width = fitWidth() * zoom;
+  const height = width * (modalImg.naturalHeight / (modalImg.naturalWidth || 1));
+  modalImg.style.width = `${width}px`;
+  modalImg.style.height = `${height}px`;
+  modalImg.style.left = `${(pane.width - width) / 2 + panX}px`;
+  modalImg.style.top = `${(pane.height - height) / 2 + panY}px`;
   modalShot.classList.toggle('zoomed', zoom > 1);
 }
 
@@ -122,6 +151,13 @@ function resetZoom() {
   panX = 0;
   panY = 0;
   applyZoom();
+}
+
+// How far zoom has to go before one image pixel is one screen pixel. Past this the
+// browser is inventing detail, so the hint says where the real detail stops.
+function nativeZoom() {
+  const fit = fitWidth();
+  return fit > 0 ? (modalImg.naturalWidth || 1) / fit : 1;
 }
 
 modalShot.addEventListener('wheel', (e) => {
