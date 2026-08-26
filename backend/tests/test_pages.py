@@ -74,7 +74,7 @@ def test_the_upload_page_offers_every_game_that_can_be_read():
 
 # ── The prompts that return a panel ───────────────────────────────────────────
 
-from app.prompts import PROMPT_ATTILA, PROMPT_WARHAMMER3  # noqa: E402
+from app.prompts import PANEL_GAMES, PROMPT_ATTILA, PROMPT_WARHAMMER3  # noqa: E402
 
 # Keyed by game so a failure names the game rather than printing the whole prompt.
 # Games join as their panel prompt is written.
@@ -99,3 +99,9 @@ def test_a_panel_prompt_asks_for_every_key_its_twin_reads(game, key):
 def test_a_panel_prompt_no_longer_returns_the_flat_table(game):
     prompt = PANEL_PROMPTS[game]
     assert "left_rows" not in prompt and "right_rows" not in prompt
+
+
+@pytest.mark.parametrize("game", sorted(PANEL_GAMES))
+def test_every_game_read_as_a_panel_has_a_layout_to_draw_it(game):
+    """A prompt that returns a panel with no descriptor renders nothing, silently."""
+    assert f"'{game}'" in (STATIC_DIR / "twin.js").read_text()
