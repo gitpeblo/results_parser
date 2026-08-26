@@ -1,0 +1,72 @@
+"""The three pages, and the images they lean on.
+
+Every page is one file over the same stylesheet, so a texture renamed in the CSS, or a
+script dropped from a page, breaks the skin with no error anywhere. These read the
+files rather than the running server: no database, no model call.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from app.main import PAGES, STATIC_DIR
+from app.prompts import EXTRACTION_PROMPTS, UNREADABLE_GAMES
+
+# Every url("/static/...") and src="/static/..." in a stylesheet or page.
+ASSET_REFERENCE = re.compile(r'["\'(](/static/[^"\')]+)["\')]')
+
+
+def referenced(text: str) -> set[str]:
+    return set(ASSET_REFERENCE.findall(text))
+
+
+def as_path(reference: str) -> Path:
+    return STATIC_DIR / reference[len("/static/"):]
+
+
+@pytest.mark.parametrize("route,filename", sorted(PAGES.items()))
+def test_every_route_has_its_own_page(route, filename):
+    assert (STATIC_DIR / filename).is_file()
+
+
+def test_the_three_pages_are_three_files():
+    assert len(set(PAGES.values())) == 3
+
+
+@pytest.mark.parametrize("filename", sorted(PAGES.values()))
+def test_every_page_wears_the_skin(filename):
+    page = (STATIC_DIR / filename).read_text()
+    assert "/static/styles.css" in page
+    assert "Barlow+Condensed" in page and "JetBrains+Mono" in page
+    # The parchment-and-brass pass used these two; the skin uses neither.
+    assert "Cinzel" not in page and "Alegreya" not in page
+
+
+@pytest.mark.parametrize("filename", sorted(PAGES.values()))
+def test_every_page_loads_the_shared_reckoning_first(filename):
+    page = (STATIC_DIR / filename).read_text()
+    # A page script calls into common.js the moment it runs, so common.js goes first.
+    assert page.index("/static/common.js") < page.index("</body>")
+    assert page.count("<script src=") == 2
+
+
+@pytest.mark.parametrize("filename", sorted(PAGES.values()) + ["styles.css"])
+def test_every_asset_a_file_names_is_on_disk(filename):
+    missing = sorted(
+        reference for reference in referenced((STATIC_DIR / filename).read_text())
+        if not as_path(reference).exists()
+    )
+    assert missing == []
+
+
+def test_the_upload_page_offers_every_game_that_can_be_read():
+    """The chips are a promise: each names a game a prompt can actually transcribe.
+
+    A game the classifier merely recognises — Rome 2, until a screenshot exists to
+    write its prompt against — is deliberately not among them.
+    """
+    page = (STATIC_DIR / "index.html").read_text()
+    offered = set(re.findall(r'data-game="([^"]+)"', page))
+    assert offered == set(EXTRACTION_PROMPTS)
+    assert offered.isdisjoint(UNREADABLE_GAMES)

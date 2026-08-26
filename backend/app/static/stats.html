@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Armata · The ledger</title>
+<link rel="icon" type="image/png" href="/static/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<div class="ground">
+  <span class="fog"></span>
+  <span class="wall"></span>
+  <span class="vig"></span>
+  <div class="inner">
+
+    <div class="panel">
+      <span class="plate"></span>
+      <span class="iron"></span>
+      <span class="drip"></span>
+      <span class="vig"></span>
+
+      <div class="body">
+        <div class="rail">
+          <img src="/static/assets/armata-logo.png" alt="Armata coat of arms">
+          <span class="g wordmark">ARMATA</span>
+          <span class="mi">/ battle archive</span>
+          <nav class="nav">
+            <a class="tab" href="/">Upload</a>
+            <a class="tab-on" href="/stats">Stats</a>
+            <a class="tab" href="/players">Players</a>
+          </nav>
+        </div>
+
+        <!-- marble battle frieze, cut into the top of the plate -->
+        <div class="frz">
+          <span class="relief cavalry"></span>
+          <span class="drip"></span>
+          <span class="scrim"></span>
+          <span class="vig"></span>
+          <div class="head">
+            <div>
+              <div class="ttl">THE LEDGER</div>
+              <div class="mi sub" id="ledger-meta">reading the ledger…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="g" id="game-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+
+          <div class="tiles" style="margin-top:14px">
+            <div class="pl tile"><div class="kl">Battles</div><div class="kv" id="k-battles">—</div></div>
+            <div class="pl tile"><div class="kl">Captains</div><div class="kv" id="k-captains">—</div></div>
+            <div class="pl tile"><div class="kl">Mean score</div><div class="kv" id="k-mean">—</div></div>
+            <div class="pl tile"><div class="kl">σ spread</div><div class="kv" id="k-sd">—</div></div>
+            <div class="tile hot"><div class="kl">Record</div><div class="kv" id="k-max">—</div><span class="drop"></span></div>
+          </div>
+
+          <div class="two-col" style="margin-top:12px">
+            <div class="pl">
+              <div class="panel-head">
+                <span class="hd">Leaderboard</span>
+                <span class="mi" id="board-meta">—</span>
+              </div>
+              <div class="ch r-board" style="display:grid">
+                <span>#</span><span>Captain</span><span>Btl</span><span>Mean</span><span>Best</span><span>Last 7</span>
+              </div>
+              <div id="board-rows"></div>
+            </div>
+
+            <div class="stack">
+              <div class="pl ossuary pad">
+                <span class="img"></span>
+                <span class="scrim"></span>
+                <div class="over">
+                  <div style="display:flex;align-items:baseline;justify-content:space-between">
+                    <span class="hd">Score distribution</span>
+                    <span class="mi" id="dist-meta">—</span>
+                  </div>
+                  <div class="chart" id="dist-plot">
+                    <svg id="dist-chart" viewBox="0 0 300 112" role="img" aria-labelledby="dist-title">
+                      <title id="dist-title">Distribution of scores</title>
+                    </svg>
+                    <div id="dist-tooltip" hidden></div>
+                  </div>
+                  <div class="bins">
+                    <label class="kl" for="dist-bins">Bins</label>
+                    <input type="range" id="dist-bins" min="4" max="30" step="1" value="10">
+                    <output id="dist-bins-out" for="dist-bins">10</output>
+                  </div>
+                  <div class="mi" id="dist-empty" hidden>No battles recorded yet.</div>
+                </div>
+              </div>
+
+              <!-- The mockup's faction panel. AnalysisResult carries no faction column and
+                   the prompts do not read army names, so the panel keeps its place and says
+                   so rather than showing numbers that are not in the data. -->
+              <div class="pl pad">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <span class="hd">Factions taken to field</span>
+                  <span class="ph-tag">Placeholder</span>
+                </div>
+                <div class="ph" style="margin-top:12px;padding:16px">
+                  <div class="kv na">NA</div>
+                  <div class="ph-note" style="margin-top:12px">No faction field on a record, and the extraction prompts do not read army names. There is nothing to show here until the column exists.</div>
+                </div>
+                <div class="band hoplites" style="margin:13px -14px 0">
+                  <span class="img"></span>
+                  <span class="scrim"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/common.js" defer></script>
+<script src="/static/stats.js" defer></script>
+</body>
+</html>

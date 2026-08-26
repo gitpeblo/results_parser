@@ -3,11 +3,18 @@ import json
 import os
 from io import BytesIO
 
+import httpx
 from mistralai.client import Mistral
+from mistralai.client.errors.mistralerror import MistralError
 from PIL import Image
 
 from . import derive
-from .prompts import CLASSIFICATION_PROMPT, EXTRACTION_PROMPTS, STATS_GAMES
+from .prompts import (
+    CLASSIFICATION_PROMPT,
+    EXTRACTION_PROMPTS,
+    STATS_GAMES,
+    UNREADABLE_GAMES,
+)
 
 CLASSIFICATION_MODEL = "mistral-medium-2508"
 EXTRACTION_MODEL = "mistral-medium-2604"
@@ -32,6 +39,46 @@ class UnknownGameError(Exception):
 
 class ExtractionError(Exception):
     pass
+
+
+class ModelUnavailableError(Exception):
+    """The reader was never reached, or answered with a failure of its own."""
+
+
+# A call can fail in ways that are neither a bad upload nor a bad prompt: the key is
+# refused, the rate limit is hit, or the provider is simply unreachable — a Cloudflare
+# 522 in front of the API reads exactly like the latter. None of those are this app
+# misbehaving, and none of them should reach the page as an unhandled 500 whose body is
+# not even JSON.
+_UPSTREAM_REASONS = {
+    401: "the API key was refused",
+    403: "the API key may not use this model",
+    404: "the model no longer exists under that name",
+    429: "the rate limit was reached",
+}
+
+
+def _complete(client: Mistral, **kwargs):
+    """One model call, with the provider's own failures named rather than raised raw.
+
+    Nothing is stored on the way in, so a failure here leaves no half-written record:
+    the caller either gets an answer or a ModelUnavailableError.
+    """
+    try:
+        return client.chat.complete(**kwargs)
+    except MistralError as exc:
+        reason = _UPSTREAM_REASONS.get(
+            exc.status_code, "the reading service is unreachable or overloaded"
+        )
+        raise ModelUnavailableError(
+            f"The reading service answered {exc.status_code}: {reason}. "
+            "The screenshot was not read, and nothing was stored."
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise ModelUnavailableError(
+            f"The reading service could not be reached ({type(exc).__name__}). "
+            "The screenshot was not read, and nothing was stored."
+        ) from exc
 
 
 _client: Mistral | None = None
@@ -88,7 +135,8 @@ def classify_game(client: Mistral, image_b64: str) -> str:
     The name must be one of the EXTRACTION_PROMPTS keys, since it selects the
     prompt used for the extraction pass; anything else raises UnknownGameError.
     """
-    response = client.chat.complete(
+    response = _complete(
+        client,
         model=CLASSIFICATION_MODEL,
         messages=[
             {
@@ -107,6 +155,16 @@ def classify_game(client: Mistral, image_b64: str) -> str:
         max_tokens=32,
     )
     game = response.choices[0].message.content.strip()
+    # The prompt offers "Unknown" as an answer, because reading a panel with another
+    # game's prompt yields numbers that look right and are not.
+    if game == "Unknown":
+        raise UnknownGameError(
+            "This panel does not match any of the games the reader knows."
+        )
+    # A game it recognises but cannot read yet. Saying which game it is beats saying
+    # nothing, and beats reading it with a neighbouring game's prompt.
+    if game in UNREADABLE_GAMES:
+        raise UnknownGameError(UNREADABLE_GAMES[game])
     if game not in EXTRACTION_PROMPTS:
         raise UnknownGameError(f"Unrecognized game classification: {game!r}")
     return game
@@ -133,8 +191,12 @@ def stats_from_answer(answer: dict) -> dict:
             cells[field] = None if value is None else int(value)
         transcribed.append(cells)
     outcome = answer.get("outcome")
+    duration = answer.get("duration")
     return {
         "outcome": None if outcome is None else str(outcome),
+        # Only some panels time the battle; the rest leave this null. Kept as the
+        # panel wrote it — a clock reading, not a count of seconds.
+        "duration": None if duration is None else str(duration),
         "rows": transcribed,
     }
 
@@ -158,7 +220,8 @@ def extract_results(client: Mistral, image_b64: str, game: str) -> dict:
 
     Raises ExtractionError if the response lacks the fields the prompt asked for.
     """
-    response = client.chat.complete(
+    response = _complete(
+        client,
         model=EXTRACTION_MODEL,
         messages=[
             {

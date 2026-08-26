@@ -1,8 +1,23 @@
-# Battle Results Parser
+# Battle Archive
 
-Reads screenshots of a game's battle results, performs OCR via Mistral vision models, and parses the data into structured form stored in Postgres. Currently supports Total War titles (Medieval 2 and Warhammer 3).
+Reads screenshots of a game's battle results, performs OCR via Mistral vision models, and parses the data into structured form stored in Postgres. Currently reads six Total War titles (Rome, Medieval 2, Shogun 2, Attila, Napoleon and Warhammer 3).
 
 A screenshot is uploaded to the API, classified by game, then the player's kill values and the enemy's deployed-strength values are extracted and saved. Results are returned as JSON and listed on a small web page.
+
+## Quick start
+
+Everything below in one pass. From `backend/`, with Docker and Poetry installed:
+
+```bash
+poetry install                                          # first time only
+cp .env.example .env                                    # then put your Mistral key in it
+docker compose up -d                                    # Postgres 16 on localhost:5432
+poetry run uvicorn app.main:app --reload --port 8001    # the API and the page
+```
+
+Open <http://localhost:8001/> and drop a screenshot from `assets/test_data/` on the
+page. `Ctrl-C` stops the API; `docker compose down` stops the database. The sections
+below cover each step, and what to do when you have no Docker.
 
 ## Project layout
 
@@ -14,7 +29,7 @@ results_parser/
 │   │   ├── ocr.py      # Mistral pipeline (classify → extract)
 │   │   ├── prompts.py  # per-game extraction prompts
 │   │   ├── db.py       # SQLAlchemy model + engine
-│   │   └── static/     # upload page
+│   │   └── static/     # the three pages, their scripts, and the skin's textures
 │   ├── docker-compose.yml  # local Postgres 16
 │   ├── .env.example
 │   └── pyproject.toml
@@ -97,33 +112,135 @@ Open http://localhost:8001/ and drop a screenshot on the page, or use the API di
 
 ```bash
 # analyze a screenshot
-curl -X POST -F file=@../assets/2004111.webp http://localhost:8001/analyze
+curl -X POST -F file=@../assets/test_data/S2TW_0.webp http://localhost:8001/analyze
 
 # list stored results (newest first)
 curl http://localhost:8001/results
+
+# re-derive one result from a different player's row, by its 0-based position in
+# the transcribed table — no second reading of the screenshot
+curl -X PATCH -H 'Content-Type: application/json' \
+     -d '{"submitter_index": 3}' http://localhost:8001/results/1
 ```
 
 Interactive API docs are at http://localhost:8001/docs.
 
+### The pages
+
+Three routes, each its own file over the same header, stylesheet and scripts:
+
+| Route | What it shows |
+| --- | --- |
+| `/` | Drop a screenshot; the parse lands on a card — the transcribed table, the submitted row picked out, the enemy deployed values that feed `E` underlined, and where the battle ranks among the ones already stored for its game. |
+| `/stats` | Every stored battle: totals, a leaderboard by mean score, and the score distribution. The game chips scope all three. |
+| `/players` | One captain — `?player=<name>`, or picked from the dropdown: their aggregates, their recent battles each against its own game's spread, monthly means, and battles per game. |
+
+No page holds a number of its own. `GET /results` returns the records and each page
+reckons its own totals from them, so a score on the leaderboard cannot drift from the
+same score on the card: both are `N · K / E`, derived by `static/common.js`.
+
+The look is the skin handoff's — rusted iron plate, marble reliefs, `#e07a34` orange
+on parchment text — and it comes with two caveats worth keeping in view:
+
+- **The photographic textures under `static/assets/` are stock placeholders.** Check
+  each licence before this goes anywhere public. `tex-rust-streak.png`, used in the
+  header rail, carries an Unsplash+ watermark and needs replacing outright.
+- **Every texture sits under a scrim** — a gradient, or a filter with brightness below
+  1. Remove one and the text above it stops being readable. That was the single
+  biggest problem found while the skin was designed.
+
+The layout is a fixed 1180px desktop panel. There is deliberately no mobile layout.
+
+One panel on `/stats` is a marked placeholder: **factions taken to field**. There is no
+faction column on `AnalysisResult` and the extraction prompts do not read army names,
+so the panel reads `NA` — no invented faction names, no empty bars that look like a
+reading of zero.
+
 ### Example response
+
+`/analyze` and `/results` return the same envelope: the table as the model
+transcribed it, and the report derived from it. Trimmed to two of the four rows:
 
 ```json
 {
-  "id": 1,
-  "created_at": "2026-08-20T14:30:00+00:00",
-  "player": "",
-  "filename": "2004111.webp",
-  "game": "Warhammer 3 Total War",
-  "kill_values": [12, 34, 0, 7],
-  "enemy_deployed_values": [120, 96],
-  "total_killed": 53,
-  "total_deployed": 216
+  "stats": {
+    "outcome": "Niederlage",
+    "duration": "00:16:58",
+    "rows": [
+      {"team": 1, "player": "(Arm)_HMS Artibella", "men_deployed": 2220,
+       "men_lost": 1534, "men_remaining": null, "enemies_killed": 760,
+       "prisoners": null, "skill_rating": null, "rating_change": null},
+      {"team": 2, "player": "Romeo", "men_deployed": 2104,
+       "men_lost": 435, "men_remaining": null, "enemies_killed": 1172,
+       "prisoners": null, "skill_rating": null, "rating_change": null}
+    ]
+  },
+  "submitter_index": 0,
+  "submitter_selectable": true,
+  "report": {
+    "id": 1,
+    "created_at": "2026-08-25T16:38:00+00:00",
+    "player": "(Arm)_HMS Artibella",
+    "filename": "S2TW_0.webp",
+    "game": "Shogun 2 Total War",
+    "kill_values": [760],
+    "kill_rows": null,
+    "enemy_deployed_values": [2104, 2000],
+    "total_killed": 760,
+    "total_deployed": 4104
+  }
 }
 ```
 
-`player` is stored empty for now (not yet extracted from the screenshot).
+`stats` holds one row per player, in screen order, with `team` numbered from the top
+of the panel. Every game fills the columns its own panel shows and leaves the rest
+null — Shogun 2 has no survivors, prisoners or rating column, Medieval 2 no rating,
+Napoleon no survivors. `duration` is null for the panels that do not time the battle.
+
+`report` is what the page displays: `player` is whichever row `submitter_index`
+points at, and `enemy_deployed_values` collects the deployed strength of every row
+*not* on that player's team. `submitter_selectable` says whether a different row may
+be chosen with the `PATCH` above — false for Warhammer 3, whose kills come from one
+army's unit cards rather than a column, so there is nothing to choose. `kill_rows` is
+that card grid, empty slots included, and null for the games that report kills in a
+column.
+
+`stats` is null for records written before the whole table was transcribed.
+
+### The two Romes
+
+Rome Total War and Rome 2 Total War are different games with different results panels,
+and the classifier is told to keep them apart:
+
+- **Rome Total War** — the 2004 original. An ivory scroll with a rolled bar top and
+  bottom, three numeric columns (engaged men, enemies defeated, survivors) and rows
+  grouped under headings that name whose army each group is, so its teams come from
+  the headings rather than from block order. Read by `PROMPT_ROME1`, checked against
+  `assets/test_data/RTW_0.webp` and `RTW_1.webp`.
+- **Rome 2 Total War** — the sequel. The classifier can name it, but there is no
+  prompt for its panel: it sits in `prompts.UNREADABLE_GAMES`, and an upload of one is
+  refused with a message saying which game it is. No Rome 2 screenshot exists in this
+  repo to write a prompt against — every `R2TW_*` file in `assets/test_data` turned
+  out to be a duplicate of an `RTW_*` one, which is how the first game came to be
+  filed under the second's name until 26 Aug 2026.
+
+### When a read fails
+
+`/analyze` answers every failure it can name as JSON with a `detail`, which the page
+prints as it stands — there is no unhandled 500 whose body is not even JSON.
+
+| Status | When |
+| --- | --- |
+| 400 | the upload is not an image Pillow can open |
+| 502 | the screenshot reached the model but the answer was unusable — an unrecognised game, or a reply missing the fields the prompt asked for |
+| 503 | the reader could not be used at all: no `MISTRAL_API_KEY`, or the provider refused the key, rate-limited the call, or was unreachable — a Cloudflare 522 in front of `api.mistral.ai` lands here |
+
+A record is written only after a read succeeds, so a failed upload leaves the ledger
+exactly as it was.
 
 ## Stopping
+
+`Ctrl-C` in the terminal running uvicorn stops the API. The database outlives it:
 
 ```bash
 docker compose down        # stop Postgres (data is kept in the pgdata volume)
@@ -141,7 +258,7 @@ Vercel auto-detects a FastAPI instance named `app` at `app/main.py`, which is ex
 ```bash
 git init
 git add .
-git commit -m "Battle Results Parser"
+git commit -m "Battle Archive"
 git remote add origin <your-github-repo-url>
 git push -u origin main
 ```

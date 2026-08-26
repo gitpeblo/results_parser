@@ -10,7 +10,8 @@ why a battle with three or more teams needs no special handling here.
 
 # One row shape across the games that transcribe a table. Each game fills the columns
 # its panel actually shows and leaves the rest null: Medieval 2 has no rating, Napoleon
-# has no survivors or prisoners column.
+# has no survivors or prisoners column, and Shogun 2 shows deployed, losses and kills
+# alone.
 INT_FIELDS = (
     "team",
     "men_deployed",
@@ -23,11 +24,31 @@ INT_FIELDS = (
 )
 
 
-# Games whose table reports kills per player, so a different submitter means a
-# different kill total and the page can offer the choice. Warhammer is absent: its
-# kills come from one army's unit cards, and its panel always shows the submitting
-# player's army on the same side, so there is nothing to choose.
-SELECTABLE_SUBMITTER = {"Medieval 2 Total War", "Napoleon Total War"}
+# Games whose panel reports kills on unit cards instead of in a table column. Their
+# kills belong to one army rather than to one row, so choosing a different submitter
+# leaves the kill total alone — and may only choose within that army's team.
+CARD_KILL_GAMES = {
+    "Attila Total War",
+    "Warhammer 3 Total War",
+}
+
+
+def card_grid_team(stats: dict) -> int | None:
+    """Which team the card grid was read from: the one in the top block.
+
+    These panels draw the submitting player's own army in the LEFT column, and that
+    army is the table's top block. The screenshots settle it arithmetically: a
+    Warhammer battle whose left column shows 772 kills sits above a top block that
+    lost 42 men, so the left column cannot be the lower block's — no army kills more
+    than the enemy lost. Attila reads the same way.
+
+    Returns None when there are no rows to read a team from.
+    """
+    rows = stats.get("rows") if isinstance(stats, dict) else None
+    if not isinstance(rows, list) or not rows:
+        return None
+    first = rows[0]
+    return first.get("team") if isinstance(first, dict) else None
 
 
 def report_from_stats(

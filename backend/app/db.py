@@ -41,9 +41,18 @@ class AnalysisResult(Base):
         return {
             "stats": self.stats,
             "submitter_index": self.submitter_index,
-            # Whether a different row may be chosen: false where the game fixes who
-            # submitted, so the page shows a name instead of a dropdown.
-            "submitter_selectable": self.game in derive.SELECTABLE_SUBMITTER,
+            # Whether a different row may be chosen: any transcribed table can name a
+            # different submitter, so the page shows a dropdown; a record stored
+            # before the table was transcribed shows a plain name instead.
+            "submitter_selectable": self.stats is not None,
+            # The team the choice is confined to, or null when it is free. The games
+            # that read kills off unit cards hold only one army's grid, so the
+            # submitter has to stay on that army's team.
+            "submitter_team_only": (
+                derive.card_grid_team(self.stats)
+                if self.stats is not None and self.game in derive.CARD_KILL_GAMES
+                else None
+            ),
             "report": {
                 "id": self.id,
                 "created_at": self.created_at.isoformat(),

@@ -2,153 +2,172 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Battle Results Parser</title>
+<title>Armata · Submit a battle</title>
 <link rel="icon" type="image/png" href="/static/assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<div class="page">
 
-  <header>
-    <div class="brand">
-      <img src="/static/assets/armata-logo.png" alt="Armata coat of arms" width="34" height="34">
-      <span>Armata</span>
-    </div>
-    <h1><span class="blade">⚔</span> BATTLE RESULTS PARSER</h1>
-    <div class="rule"></div>
-    <p class="subtitle">Submit your battle screenshot for the chronicle</p>
-  </header>
+<div class="ground">
+  <span class="fog"></span>
+  <span class="wall"></span>
+  <span class="vig"></span>
+  <div class="inner">
 
-  <div class="plate"><span class="corners"></span>
-    <div id="drop" role="button" tabindex="0" aria-label="Upload a battle screenshot">
-      <span class="glyph" aria-hidden="true"><svg width="42" height="46" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M12 1.5 L21 4.8 V13 C21 18.8 17.2 22.8 12 24.7 C6.8 22.8 3 18.8 3 13 V4.8 Z"/><path d="M12 6 V20.5 M6.5 12.5 H17.5" stroke-width="1"/></svg></span>
-      <div class="cta">Drop your battle screenshot here</div>
-      <div class="hint">or click to choose a file — Medieval 2, Warhammer 3 &amp; Napoleon supported</div>
+    <div class="panel">
+      <!-- photographic ground: rusted plate + iron + drips, then a vignette -->
+      <span class="plate"></span>
+      <span class="iron"></span>
+      <span class="drip"></span>
+      <span class="vig"></span>
+
+      <div class="body">
+        <div class="rail">
+          <img src="/static/assets/armata-logo.png" alt="Armata coat of arms">
+          <span class="g wordmark">ARMATA</span>
+          <span class="mi">/ battle archive</span>
+          <nav class="nav">
+            <a class="tab-on" href="/">Upload</a>
+            <a class="tab" href="/stats">Stats</a>
+            <a class="tab" href="/players">Players</a>
+          </nav>
+        </div>
+
+        <div class="frz">
+          <span class="relief sarcophagus"></span>
+          <span class="drip"></span>
+          <span class="scrim"></span>
+          <div class="head">
+            <div>
+              <div class="ttl">SUBMIT A BATTLE</div>
+              <div class="mi sub">The reader transcribes the panel · you confirm which row is you</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="upload-grid">
+
+            <div>
+              <div id="drop" role="button" tabindex="0" aria-label="Upload a battle screenshot">
+                <span class="cross"></span>
+                <span class="scrim"></span>
+                <div class="inner">
+                  <div class="mark" aria-hidden="true">
+                    <svg width="20" height="22" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                      <path d="M12 1.5 L21 4.8 V13 C21 18.8 17.2 22.8 12 24.7 C6.8 22.8 3 18.8 3 13 V4.8 Z"/>
+                      <path d="M12 6 V20.5 M6.5 12.5 H17.5" stroke-width="1.1"/>
+                    </svg>
+                  </div>
+                  <div class="g cta">Drop your battle screenshot</div>
+                  <div class="mi hint">png · jpg · webp — one battle at a time</div>
+                  <div class="tab-on choose">Choose a file</div>
+                  <div class="games" id="games">
+                    <span class="gtab" data-game="Rome Total War">Rome</span>
+                    <span class="gtab" data-game="Medieval 2 Total War">Medieval 2</span>
+                    <span class="gtab" data-game="Shogun 2 Total War">Shogun 2</span>
+                    <span class="gtab" data-game="Attila Total War">Attila</span>
+                    <span class="gtab" data-game="Warhammer 3 Total War">Warhammer 3</span>
+                    <span class="gtab" data-game="Napoleon Total War">Napoleon</span>
+                  </div>
+                </div>
+              </div>
+              <div id="status-row">
+                <div id="progress" hidden>
+                  <div class="bar"><span class="sweep"></span></div>
+                  <div class="progress-line">
+                  <div id="fencing" aria-hidden="true">
+                    <svg viewBox="11 12 42 36" fill="none">
+                      <!-- Each sword is drawn once, pointing up from its pommel, then aimed by
+                           the inner transform; the outer group is what the animation swings. The
+                           pommels sit 36 apart with 38-long blades, so the blades cross well
+                           below their points instead of meeting tip to tip. -->
+                      <defs>
+                        <g id="sword-shape">
+                          <path class="blade" d="M-1.9 -8 L1.9 -8 L1.3 -31 L0 -38 L-1.3 -31 Z"/>
+                          <path class="guard" d="M-4.8 -8 L4.8 -8"/>
+                          <path class="grip" d="M0 -7.5 L0 -1.5"/>
+                          <circle class="pommel" cx="0" cy="0" r="2"/>
+                        </g>
+                      </defs>
+                      <g class="sword left"><g transform="translate(14 46) rotate(45)"><use href="#sword-shape"/></g></g>
+                      <g class="sword right"><g transform="translate(50 46) rotate(-45)"><use href="#sword-shape"/></g></g>
+                      <g class="spark"><path d="M32 28 L32 38 M27 33 L37 33 M28.6 29.6 L35.4 36.4 M35.4 29.6 L28.6 36.4"/></g>
+                    </svg>
+                  </div>
+                    <span class="mi" id="progress-note"></span>
+                  </div>
+                </div>
+                <div id="status" role="status"></div>
+              </div>
+            </div>
+
+            <div class="pl" style="padding:14px 16px">
+              <div class="hd">How the score is reckoned</div>
+              <div class="formula">
+                <span class="lhs">Score</span><span class="eq">=</span><span class="n">N ·</span>
+                <span class="frac"><span class="num">K</span><span class="den">E</span></span>
+              </div>
+              <div class="terms">
+                <div class="mi"><b>K</b> — the soldiers you killed</div>
+                <div class="mi"><b>E</b> — the soldiers the enemy deployed, all opponents together</div>
+                <div class="mi"><b>N</b> — the players on your team, yourself included</div>
+              </div>
+              <div class="mi formula-why">Normalising by team size compensates for the enemy force being shared across opponents, since individual kills cannot be attributed to one enemy player.</div>
+              <div class="mi formula-values">
+                <span id="formula-terms"></span>
+                <span id="formula-score"></span>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="pl" style="margin-top:12px">
+            <div class="panel-head">
+              <span class="hd">Last parse</span>
+              <span class="mi" id="parse-meta">nothing read yet</span>
+            </div>
+            <div class="parse-body">
+              <a id="thumb" class="empty" href="#" aria-label="Expand the submitted screenshot"><img alt="Submitted battle screenshot"></a>
+              <div class="parse-data">
+                <div class="tiles four">
+                  <div class="tile"><div class="kl">Enemies slain</div><div class="kv" id="stat-killed">—</div></div>
+                  <div class="tile"><div class="kl">Enemies deployed</div><div class="kv" id="stat-deployed">—</div></div>
+                  <div class="tile"><div class="kl">K / E</div><div class="kv" id="stat-ke">—</div></div>
+                  <div class="tile hot"><div class="kl">Score</div><div class="kv" id="stat-score">—</div></div>
+                </div>
+                <div class="card-table">
+                  <div class="ch r-card">
+                    <span></span><span>Player</span><span>Team</span><span>Deployed</span><span>Lost</span><span>Kills</span>
+                  </div>
+                  <div id="card-rows">
+                    <div class="row r-card empty"><span></span><span>the transcribed table lands here</span><span></span><span></span><span></span><span></span></div>
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button type="button" class="gtab" id="inspect" disabled>Full parsed record</button>
+                  <button type="button" class="gtab" id="change-submitter" disabled>Change submitter</button>
+                  <span class="submitter-status" id="submitter-status" role="status"></span>
+                  <span class="mi" id="rank-line">no battle to rank yet</span>
+                </div>
+              </div>
+            </div>
+            <div class="band melee">
+              <span class="img"></span>
+              <span class="scrim"></span>
+            </div>
+          </div>
+
+        </div>
+      </div>
     </div>
   </div>
-  <input type="file" id="file" accept="image/*" hidden>
-
-  <div id="status-row">
-    <div id="fencing" hidden aria-hidden="true">
-    <svg viewBox="11 12 42 36" fill="none">
-      <!-- Each sword is drawn once, pointing up from its pommel, then aimed by the
-           inner transform; the outer group is what the animation swings. The pommels
-           sit 36 apart with 38-long blades, so the blades cross well below their
-           points instead of meeting tip to tip. -->
-      <defs>
-        <g id="sword-shape">
-          <path class="blade" d="M-1.9 -8 L1.9 -8 L1.3 -31 L0 -38 L-1.3 -31 Z"/>
-          <path class="guard" d="M-4.8 -8 L4.8 -8"/>
-          <path class="grip" d="M0 -7.5 L0 -1.5"/>
-          <circle class="pommel" cx="0" cy="0" r="2"/>
-        </g>
-      </defs>
-      <g class="sword left"><g transform="translate(14 46) rotate(45)">
-        <use href="#sword-shape"/>
-      </g></g>
-      <g class="sword right"><g transform="translate(50 46) rotate(-45)">
-        <use href="#sword-shape"/>
-      </g></g>
-      <g class="spark">
-        <path d="M32 28 L32 38 M27 33 L37 33 M28.6 29.6 L35.4 36.4 M35.4 29.6 L28.6 36.4"/>
-      </g>
-    </svg>
-  </div>
-    <div id="status" role="status"></div>
-  </div>
-
-  <div id="result-card" class="empty">
-    <a id="thumb" href="#" aria-label="Expand the submitted screenshot"><img alt="Submitted battle screenshot"></a>
-    <div class="result-body">
-      <span class="game-badge" id="game-badge"></span>
-      <div class="submitter" id="submitter-panel">
-        <label for="submitter-select">Submitter</label>
-        <div class="submitter-row">
-          <select id="submitter-select" disabled></select>
-          <span class="submitter-name" id="submitter-name" hidden></span>
-          <button type="button" id="submitter-apply" disabled>Apply</button>
-        </div>
-        <span class="submitter-status" id="submitter-status" role="status"></span>
-      </div>
-      <div class="stats">
-        <div class="stat">
-          <div class="num" id="stat-killed"></div>
-          <div class="label">Enemies slain</div>
-        </div>
-        <div class="stat">
-          <div class="num" id="stat-deployed"></div>
-          <div class="label">Enemies deployed</div>
-        </div>
-        <div class="stat">
-          <div class="num" id="stat-score"></div>
-          <div class="label">K/E</div>
-        </div>
-        <div class="stat" id="stat-score-norm-box">
-          <div class="num" id="stat-score-norm"></div>
-          <div class="label">Score</div>
-        </div>
-      </div>
-      <div class="card-actions">
-        <button type="button" class="inspect-btn" id="inspect" disabled>Full parsed record</button>
-        <button type="button" class="inspect-btn ghost" id="formula-btn" aria-expanded="false"
-                aria-controls="formula-overlay">Score definition</button>
-      </div>
-
-      <div class="formula-overlay" id="formula-overlay" hidden role="dialog"
-           aria-label="Score definition">
-        <button type="button" class="formula-close" id="formula-close" aria-label="Close">&times;</button>
-        <p class="formula-intro">Then performance score is given by:</p>
-        <div class="formula-line boxed">
-          <span class="lhs">Score</span><span class="eq">=</span><span class="lhs">N ·</span>
-          <span class="frac">
-            <span class="fnum">K</span>
-            <span class="fden">E</span>
-          </span>
-        </div>
-        <p class="formula-note">where:</p>
-        <ul class="formula-terms">
-          <li><b>K</b><span>the soldiers you killed</span></li>
-          <li><b>E</b><span>the soldiers the enemy deployed, all opponents together</span></li>
-          <li><b>N</b><span>the players on your team, yourself included</span></li>
-        </ul>
-        <p class="formula-why">The rationale of this scoring is to normalize the K/E
-          ratio by the team size N, in order to compensate for the fact that the total
-          enemy force is shared across opponents and individual kills cannot be
-          attributed to a specific enemy player.</p>
-        <p class="formula-values" id="formula-values"></p>
-      </div>
-    </div>
-  </div>
-
-  <section id="distribution">
-    <div class="block-head">
-      <span class="name">Score distribution</span>
-      <span class="meta" id="dist-meta">—</span>
-    </div>
-    <p id="dist-z">
-      <span class="z-label">z-score of this battle</span>
-      <span class="z-value" id="dist-z-value">—</span>
-      <span class="z-note" id="dist-z-note"></span>
-    </p>
-    <div class="dist-controls">
-      <label for="dist-bins">Bins</label>
-      <input type="range" id="dist-bins" min="4" max="30" step="1" value="10">
-      <output id="dist-bins-out" for="dist-bins">10</output>
-    </div>
-    <div id="dist-plot">
-      <svg id="dist-chart" viewBox="0 0 720 196" role="img" aria-labelledby="dist-title">
-        <title id="dist-title">Distribution of scores</title>
-      </svg>
-      <div id="dist-tooltip" hidden></div>
-    </div>
-    <p id="dist-empty">No battles recorded for this game yet.</p>
-  </section>
-
 </div>
+
+<input type="file" id="file" accept="image/*" hidden>
 
 <div id="modal" hidden role="dialog" aria-modal="true" aria-label="Parsed record next to the screenshot">
   <div class="modal-inner">
@@ -157,28 +176,29 @@
       <img alt="Submitted battle screenshot, full size">
     </div>
     <div class="modal-data">
-      <span class="game-badge" id="modal-game"></span>
+      <div class="group-head" style="margin-bottom:14px">
+        <span class="hd" id="modal-game"></span>
+        <span class="meta" id="meta-outcome"></span>
+      </div>
 
       <div class="group" id="stats-panel" hidden>
         <div class="group-head">
-          <span class="name">Battle table</span>
-          <span class="meta" id="meta-outcome"></span>
+          <span class="hd">Battle table</span>
+          <span class="meta" id="meta-rows"></span>
         </div>
-        <div class="table-wrap">
-          <table id="stats-table"></table>
-        </div>
+        <div class="table-wrap"><table id="stats-table"></table></div>
       </div>
 
       <div class="group">
         <div class="group-head">
-          <span class="name">Kills</span>
+          <span class="hd">Kills</span>
           <span class="meta" id="meta-kills"></span>
         </div>
         <div class="chips" id="chips-kills"></div>
       </div>
       <div class="group">
         <div class="group-head">
-          <span class="name">Enemy deployed</span>
+          <span class="hd">Enemies deployed</span>
           <span class="meta" id="meta-deployed"></span>
         </div>
         <div class="chips" id="chips-deployed"></div>
@@ -195,6 +215,7 @@
   </div>
 </div>
 
+<script src="/static/common.js" defer></script>
 <script src="/static/app.js" defer></script>
 </body>
 </html>

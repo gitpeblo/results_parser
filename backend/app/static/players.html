@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Armata · Captains</title>
+<link rel="icon" type="image/png" href="/static/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<div class="ground">
+  <span class="fog"></span>
+  <span class="wall"></span>
+  <span class="vig"></span>
+  <div class="inner">
+
+    <div class="panel">
+      <span class="plate"></span>
+      <span class="iron"></span>
+      <span class="drip"></span>
+      <span class="vig"></span>
+
+      <div class="body">
+        <div class="rail">
+          <img src="/static/assets/armata-logo.png" alt="Armata coat of arms">
+          <span class="g wordmark">ARMATA</span>
+          <span class="mi">/ battle archive</span>
+          <nav class="nav">
+            <a class="tab" href="/">Upload</a>
+            <a class="tab" href="/stats">Stats</a>
+            <a class="tab-on" href="/players">Players</a>
+          </nav>
+        </div>
+
+        <div class="frz">
+          <span class="relief melee"></span>
+          <span class="scrim"></span>
+          <div class="head">
+            <img class="avatar" src="/static/assets/armata-logo.png" alt="">
+            <div>
+              <div class="ttl" id="who">—</div>
+              <div class="mi sub" id="who-meta">reading the ledger…</div>
+            </div>
+          </div>
+          <div style="position:absolute;right:20px;bottom:14px;z-index:2">
+            <select class="pick" id="player-pick" aria-label="Choose a captain"></select>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="tiles">
+            <div class="pl tile"><div class="kl">Battles</div><div class="kv" id="k-battles">—</div></div>
+            <div class="pl tile"><div class="kl">Mean score</div><div class="kv" id="k-mean">—</div></div>
+            <div class="pl tile"><div class="kl">Men slain</div><div class="kv" id="k-slain">—</div></div>
+            <div class="pl tile"><div class="kl">Standing</div><div class="kv" id="k-standing">—</div></div>
+            <div class="tile hot"><div class="kl">Best battle</div><div class="kv" id="k-best">—</div></div>
+          </div>
+
+          <div class="two-col" style="margin-top:12px">
+            <div class="pl">
+              <div class="panel-head">
+                <span class="hd">Recent battles</span>
+                <span class="mi" id="recent-meta">—</span>
+              </div>
+              <div class="ch r-recent" style="display:grid">
+                <span>Date</span><span>Game · outcome</span><span>K / E</span><span>Score</span><span>z</span>
+              </div>
+              <div id="recent-rows"></div>
+            </div>
+
+            <div class="stack">
+              <div class="pl pad">
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                  <span class="hd">Score by month</span>
+                  <span class="mi" id="months-meta">mean per month</span>
+                </div>
+                <div class="chart" id="months-plot">
+                  <svg id="months-chart" viewBox="0 0 300 104" role="img" aria-label="Mean score per month"></svg>
+                </div>
+                <div class="mi" id="months-empty" hidden>Not enough battles to plot a trend.</div>
+              </div>
+
+              <div class="pl pad">
+                <span class="hd">Battles by game</span>
+                <div class="bars" id="by-game"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/common.js" defer></script>
+<script src="/static/players.js" defer></script>
+</body>
+</html>

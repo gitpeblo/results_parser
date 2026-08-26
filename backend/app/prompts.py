@@ -2,8 +2,13 @@ CLASSIFICATION_PROMPT = """
 Classify this screenshot as exactly one of:
 
 Medieval 2 Total War
+Rome Total War
+Rome 2 Total War
+Shogun 2 Total War
+Attila Total War
 Warhammer 3 Total War
 Napoleon Total War
+Unknown
 
 Use these rules:
 
@@ -11,8 +16,72 @@ Medieval 2 Total War:
 - a large parchment-style rectangular results panel dominates the center;
 - warm beige/cream panel with an ornate decorated border;
 - player statistics are presented mainly as rows in one table;
+- every player row carries a small heraldic shield;
+- both teams sit in ONE table frame, divided by a thin horizontal rule;
 - there are no large opposing character portraits flanking the results panel;
+- there are no side columns of unit cards;
+- the rows are NOT grouped under headings naming whose army they are;
+- FOUR numeric columns, one of which carries a second number in brackets;
 - there are no selectable tabs above the table.
+
+Rome Total War (the 2004 original, NOT its sequel Rome II):
+- a cream / ivory horizontal SCROLL panel, with a rolled bar across its top and
+  another across its bottom;
+- a repeating square-spiral (Greek key) border runs down the panel's inner edges;
+- a title sits above the verdict, and the VERDICT has its own boxed frame;
+- exactly THREE numeric columns;
+- the player rows are grouped under ROLE HEADINGS naming whose army each group is:
+  the submitting player's own army, allied armies, and opposing armies. The headings
+  are words, not numbers, and no group is a numbered team;
+- a small round faction emblem sits immediately before each player name;
+- a single round tick / confirm button sits at the bottom centre of the panel, and a
+  round question-mark button at its top right;
+- there are no unit cards, no character portraits, no tabs, no battle-duration clock
+  and no bracketed second number anywhere in a column;
+- it is the panel closest to Medieval 2's, so separate the two on these three points:
+  Rome has THREE numeric columns, Medieval 2 has FOUR and one of them carries a
+  second number in brackets; Rome groups its rows under headings that name whose
+  army each group is, Medieval 2 divides one table by a plain horizontal rule with
+  no heading text; Rome puts a round faction emblem before each name, Medieval 2 a
+  heraldic shield.
+
+Rome 2 Total War (the sequel — a different game from the Rome Total War above):
+- the modern Warscape interface, the same generation as Attila and Warhammer 3:
+  framed panels drawn over the battlefield, dark or sepia, with the verdict as a
+  panel header;
+- it carries NONE of Rome Total War's marks: no cream scroll with a rolled bar top
+  and bottom, no Greek-key border down the inner edges, no round tick button
+  centred under the rows, and no rows grouped under "your army / allied / enemy"
+  headings;
+- if the panel is the ivory scroll, the answer is Rome Total War no matter which
+  factions are on the field: both games field Rome.
+
+Shogun 2 Total War:
+- a dark red / maroon results panel with a narrow dark grey header strip along
+  its top;
+- the verdict text sits centred in that header strip, and a battle-duration clock
+  sits at the strip's right end;
+- each team has its OWN framed block, stacked vertically, and a block is taller
+  than the rows it holds, so empty space is left below them;
+- each player row begins with a round general portrait;
+- a faction banner and a winner/loser label sit in the left margin of each block;
+- one or more wide buttons sit along the bottom of the panel;
+- the panel has no parchment texture and no ornate border, no unit cards, no
+  flanking character portraits and no tabs.
+
+Attila Total War:
+- THREE separate framed panels stand side by side on a dark, map-like background,
+  and all three are aged parchment or sepia;
+- the LEFT and RIGHT panels are columns of unit cards, each card carrying a skull
+  icon and a kill count, and each column has a FACTION NAME as its own header
+  above the panel;
+- the CENTRE panel carries the verdict text as its header, then one block per team,
+  each block headed by a small round emblem and a row of column labels;
+- a "battle duration" line sits at the foot of the centre panel;
+- below the centre panel are a box of advice or tip text and a single wide
+  Continue button;
+- there are NO large character or lord portraits anywhere;
+- a card row holds up to EIGHT cards.
 
 Warhammer 3 Total War:
 - there are large character or lord portraits on the left and right;
@@ -28,6 +97,10 @@ Napoleon Total War:
 - there are no unit cards and no large character portraits.
 
 Choose the game whose UI structure matches the screenshot.
+
+Answer "Unknown" if the panel matches none of them — including a Total War title not
+on the list. A wrong game is read with the wrong prompt and yields wrong numbers,
+which is worse than reading nothing.
 
 Return only the exact game name.
 """
@@ -374,16 +447,450 @@ FINAL VERIFICATION:
 Return JSON only.
 """
 
+PROMPT_SHOGUN2 = """
+Analyze this Shogun 2 Total War battle-results screenshot.
+
+Transcribe the ENTIRE battle-results table. Do not decide who won, who is an ally,
+or who is an enemy — report the table exactly as it is laid out on screen.
+
+The screenshot may be in English, German, Italian, Spanish, or another language.
+Infer the language from the screenshot itself and identify table columns by meaning,
+not by one specific word or translation.
+
+Return ONLY JSON matching this schema:
+
+{
+  "outcome": "Niederlage",
+  "duration": "00:16:58",
+  "rows": [
+    {
+      "team": 1,
+      "player": "(Arm)_HMS Artibella",
+      "men_deployed": 2220,
+      "men_lost": 1534,
+      "enemies_killed": 760
+    }
+  ]
+}
+
+WHAT TO READ
+
+Read ONLY the dark red results panel, the one whose header strip carries the verdict
+and the battle duration. This game's results screen sits over the multiplayer lobby,
+so the screenshot usually also holds a chat window, a room list and a player list —
+and that player list repeats the same names beside faction names and unrelated
+numbers. None of it belongs in the answer: every name and every number you report
+must come from a row INSIDE the results panel.
+
+The panel may be scaled down, cropped or re-compressed, which softens its thin
+frames and small digits — read it carefully rather than assuming that faint detail
+is absent.
+
+TABLE STRUCTURE
+
+Each TEAM is its own framed block, and the blocks are stacked vertically down the
+panel. Inside a block, each player is one row: a round general portrait, the
+player name, then that player's numbers.
+
+- a block is drawn taller than the rows it holds, so there is EMPTY SPACE below the
+  last row of a block. That space is the panel's own padding, not missing players:
+  never emit a row for it, and never pad a block out to match the other one;
+- read the number of rows a block holds from the rows that carry a portrait, a name
+  and numbers. A 1v1 gives one row per block, a 2v2 two, and larger battles more;
+- there may be TWO blocks, but there may also be THREE or more, or only ONE.
+  Count the framed blocks before reading any number — never assume the count;
+- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a
+  block that block's number as "team";
+- blocks need NOT contain the same number of rows: uneven line-ups occur;
+- emit the rows in the order they appear on screen, top block first and top row
+  first within a block;
+- each block carries a faction banner and a winner/loser label in the LEFT MARGIN.
+  Use them to confirm where one block ends and the next begins, and nothing else:
+  they never change the numbering, which follows position alone;
+- team numbers describe POSITION ONLY. No block is "friendly" and no block is
+  "enemy" — that is decided later, outside this transcription;
+- clan or team tags inside player names are NOT team indicators: the same tag can
+  appear in more than one block. Use the framed blocks, never the names.
+
+PER-ROW FIELDS
+
+For every player row, in every block, report:
+
+- "team": the block number, counted from the top;
+- "player": the player name as written in the panel's own name column, transcribed
+  verbatim, including any clan tag, punctuation, digits or symbols;
+- "men_deployed": the deployed / placed / initial / starting army strength;
+- "men_lost": the men lost / casualties;
+- "enemies_killed": the enemies killed.
+
+Identify each column by meaning, from the panel's own header row and language.
+Equivalent labels include deployed / aufgestellt / placed / fielded / initial,
+losses / verluste / casualties / lost, and enemies killed / feinde getötet / slain.
+
+"outcome" is the verdict text in the header strip, transcribed verbatim in the
+screenshot language ("Niederlage", "Victory", "Sieg", ...).
+
+"duration" is the battle-duration clock at the right end of the header strip,
+transcribed verbatim as it reads there, for example "00:16:58". Report the clock
+only, never its label.
+
+MISSING AND UNREADABLE VALUES
+
+- if a numeric cell is genuinely absent or you cannot read it, emit null;
+- never guess, and never substitute 0 for a value you could not read;
+- a cell that really shows 0 is 0. Do not confuse 0 with null;
+- if no verdict text is visible, "outcome" is null; if no clock is visible,
+  "duration" is null;
+- read small glyphs by shape rather than defaulting to a round number: a 4 has an
+  open diagonal and a stem, a 0 is a closed loop.
+
+Do NOT report:
+
+- anything from the lobby around the panel: the chat window, the room list, or the
+  player list with its faction names;
+- the general portraits, the faction banners or the winner/loser labels;
+- the buttons below the panel, and any number on them;
+- a survivors, prisoners or rating figure: this panel has no such column, so never
+  compute or invent one;
+- any total, average or summary row that is not a player;
+- tooltip or pop-up values;
+- any unrelated UI number.
+
+FINAL VERIFICATION:
+
+1. Every player row visible inside the results panel appears exactly once in "rows".
+2. "rows" is in top-to-bottom screen order.
+3. Team numbers start at 1 for the top block and increase downward with no gaps.
+4. The number of distinct team numbers equals the number of framed blocks you counted.
+5. No row was emitted for the empty space at the bottom of a block, and no block was
+   padded out or trimmed to match another block's size.
+6. Every name in "rows" was read from the panel's name column, never from the lobby's
+   player list.
+7. Every row carries all five fields; unreadable numeric cells are null, not 0.
+8. Column identification is based on semantic meaning in the screenshot language, not
+   on any single hard-coded label.
+
+Return JSON only.
+"""
+
+PROMPT_ATTILA = """
+Analyze this Attila Total War battle-results screenshot.
+
+The screenshot may be in English, German, Italian, Spanish, or another language.
+Infer the language from the screenshot itself and identify fields by meaning, not by
+one specific word or translation.
+
+The screen has THREE panels: a column of unit cards on the LEFT, a column of unit
+cards on the RIGHT, and a CENTRE panel holding the verdict, one block of commanders
+per team, and the battle duration.
+
+Return ONLY JSON matching this schema:
+
+{
+  "outcome": "Close Victory",
+  "duration": "00:09:25",
+  "left_rows": [[...], ...],
+  "right_rows": [[...], ...],
+  "rows": [
+    {
+      "team": 1,
+      "player": "(Arm)_Katragon",
+      "men_deployed": 1620,
+      "men_lost": 391,
+      "men_remaining": 1229
+    }
+  ]
+}
+
+TASK 1 — UNIT CARD KILLS, BOTH ARMIES
+
+Each side's cards fill one column, under a header naming that side's faction. Every
+card carries a banner with a skull icon and a kill count.
+
+Transcribe EVERY kill count from BOTH columns, the left into "left_rows" and the
+right into "right_rows". Report both, so that neither gets mixed into the other.
+
+- a row holds up to 8 card slots; emit all 8 entries for every row;
+- for a slot that holds a unit card, emit its kill count as an integer;
+- for a slot that is EMPTY (no unit card, just parchment), emit null.
+  The final row is usually partly empty — those slots are null, never a number;
+- cards are packed with NO gaps: they fill a row left-to-right, then continue on
+  the next row. The only empty slots are the ones AFTER the last card, so once a
+  slot is null, every slot after it is null too;
+- count the rows that hold at least one card BEFORE transcribing, then emit
+  exactly that many inner lists. Never emit a row that follows the last
+  card-bearing row, and never emit a row whose entries are all null;
+- one inner list per visible row of cards, in top-to-bottom order;
+- within each row, left-to-right order;
+- a card genuinely showing 0 contributes 0. Do not confuse 0 with null;
+- read the glyph shape rather than defaulting to a round number: a 4 has an open
+  diagonal and a stem, a 0 is a closed loop. Counts run from 0 to several hundred,
+  so do not assume a value is small.
+
+Read only the skull-banner numbers. Do NOT use:
+
+- the coloured strength bar along the top of a card;
+- the weapon, shield or ability icons below the kill banner, or the small chevrons
+  of an experience rank;
+- unit size, losses, damage, gold value or experience;
+- tooltip statistics, or any number inside a help pop-up;
+- any unrelated UI number.
+
+TASK 2 — THE COMMANDER BLOCKS
+
+The CENTRE panel holds one BLOCK per team, stacked vertically and divided by a rule.
+Each block is headed by a small round emblem and its own row of column labels, then
+one ROW per commander: an emblem, the commander name, and that commander's numbers.
+
+A battle can be one-against-one, in which case each block holds a single row, or
+larger, in which case a block holds one row per allied commander.
+
+Transcribe EVERY row of EVERY block into "rows":
+
+- number the blocks 1, 2, 3 ... strictly TOP to BOTTOM, and give every row in a block
+  that block's number as "team";
+- count the blocks before reading them; do not assume there are two;
+- a block is drawn taller than the rows it holds, so there is EMPTY parchment below
+  the last row of a block. That space is padding, not a missing commander: never emit
+  a row for it, and never pad one block out to match another's size;
+- emit the rows in the order they appear on screen, top block first, and top row
+  first within a block;
+- "player": the commander name as written, verbatim, including any clan tag,
+  punctuation, digits or symbols;
+- a long name may WRAP onto two lines inside its row. That is ONE name: join the
+  lines with a single space and emit one row for it;
+- a long name may also be CUT SHORT by the panel, with or without a trailing
+  ellipsis. Transcribe exactly the characters shown, keeping the ellipsis if one is
+  drawn. Never complete, guess or extend a name that the panel cut off, and never
+  substitute the faction name from a column header;
+- "men_deployed": that row's deployed / placed / initial / starting strength;
+- "men_lost": that row's losses / casualties;
+- "men_remaining": that row's survivors / remaining troops;
+- identify the columns by meaning, from the block's own label row and the screenshot
+  language. Equivalent labels include deployed / aufgestellt / fielded / initial,
+  losses / verluste / casualties, and remaining / verbleibend / surviving;
+- this table has NO kills, prisoners or rating column: the kills are on the cards.
+  Never invent one, and never copy a card value into a row;
+- if a numeric cell is absent or unreadable, emit null. Never substitute 0;
+- team numbers describe POSITION ONLY. No block is "friendly" and no block is
+  "enemy" — that is decided later, outside this transcription.
+
+TASK 3 — VERDICT AND DURATION
+
+- "outcome" is the verdict text heading the CENTRE panel, transcribed verbatim in the
+  screenshot language ("Close Victory", "Decisive Defeat", "Knapper Sieg", ...);
+- "duration" is the battle-duration clock at the foot of the centre panel,
+  transcribed verbatim as it reads there, for example "00:09:25". Report the clock
+  only, never its label;
+- either is null if it is not visible.
+
+Do NOT report:
+
+- the faction names heading the two card columns;
+- the advice or tip text below the centre panel, and the Continue button;
+- the commanders' emblems;
+- any total, average or summary row that is not a commander;
+- tooltip or pop-up values;
+- any unrelated UI number.
+
+FINAL VERIFICATION:
+
+1. Every visible unit card in the LEFT column contributes exactly one entry to left_rows.
+2. Every visible unit card in the RIGHT column contributes exactly one entry to right_rows.
+3. No left-column value may appear in right_rows, and no right-column value in left_rows.
+4. An empty card slot is null, never 0; a card displaying 0 produces 0.
+5. left_rows and right_rows each hold exactly as many rows as that column has
+   card-bearing rows — no trailing row, no all-null row.
+6. In each grid, no value may follow an empty slot.
+7. Every commander row visible in every centre block appears exactly once in "rows",
+   and a wrapped name yielded one row, not two.
+8. Team numbers start at 1 for the top block and increase downward with no gaps.
+9. A block holding three commanders yields three rows on the same team, not three teams.
+10. No row was emitted for the empty parchment below a block's last row.
+11. No card value, and no tooltip value, appears in "rows".
+12. Field identification is based on semantic meaning in the screenshot language, not
+    on any single hard-coded label.
+
+Return JSON only.
+"""
+
+# The classic Rome engine's multiplayer results scroll — the 2004 original, not Rome
+# II. It names each army's role instead of numbering the teams, which is what makes
+# the team split here semantic rather than positional. Written and checked against
+# RTW_0 and RTW_1; the app carried this prompt under the label "Rome 2 Total War"
+# until those screenshots showed the panel it reads is the first game's.
+PROMPT_ROME1 = """
+Analyze this Rome Total War battle-results screenshot. This is the 2004 original,
+whose panel is an ivory scroll — not its sequel Rome II.
+
+Transcribe the ENTIRE battle-results panel. Report it exactly as it is laid out on
+screen; the report built from it is assembled later, outside this transcription.
+
+The screenshot may be in English, German, Italian, Spanish, or another language.
+Infer the language from the screenshot itself and identify the columns and the group
+headings by meaning, not by one specific word or translation.
+
+Return ONLY JSON matching this schema:
+
+{
+  "outcome": "NORMALER SIEG",
+  "rows": [
+    {
+      "team": 1,
+      "player": "(Arm)_Katragon",
+      "men_deployed": 845,
+      "enemies_killed": 415,
+      "men_remaining": 249
+    }
+  ]
+}
+
+WHAT TO READ
+
+Read ONLY the cream scroll panel. The battlefield behind it, the unit cards down the
+left edge of the screen, the command bar along the bottom and any chat or system
+message across the top are NOT part of the panel: no name and no number may come
+from them. The panel may be scaled down or re-compressed — read it carefully rather
+than assuming that faint detail is absent.
+
+TABLE STRUCTURE — THE HEADINGS DECIDE THE TEAMS
+
+The rows are grouped under HEADINGS that name whose army each group is. A heading
+says one of three things, in the screenshot's own language:
+
+- the submitting player's OWN army ("Eure Armee", "Your Army", ...);
+- an ALLIED army or armies ("Verbündete Armee(n)", "Allied Armies", ...);
+- an OPPOSING army or armies ("Gegnerische Armee(n)", "Enemy Armies", ...).
+
+Assign "team" from those headings, NOT from position on screen:
+
+- every row under the OWN-army heading gets team 1;
+- every row under an ALLIED heading also gets team 1: an ally fights on the
+  submitting player's side;
+- every row under an OPPOSING heading gets team 2;
+- a heading may be singular or plural, and a group may hold one row or several. Read
+  every row of every group;
+- a group heading may be absent entirely — a battle with no allies has no allied
+  heading. Never invent a group, and never emit a row for a heading that has no rows
+  under it;
+- emit the rows in the order they appear on screen, top group first and top row
+  first within a group. The own-army group leads the panel, so its first row is the
+  first row of the answer;
+- identify a heading by its MEANING. Do not decide from a player's clan tag: the same
+  tag can appear on both sides of the battle, and it says nothing about whose army a
+  row is.
+
+PER-ROW FIELDS
+
+For every player row, in every group, report:
+
+- "team": 1 or 2, from the heading rules above;
+- "player": the player name as written, verbatim, including any clan tag,
+  punctuation, digits or symbols. Never substitute the faction emblem's faction;
+- the round emblem sits tight against the name, and its RIM is not a letter. The
+  emblem never covers a character: EVERY name in this panel begins at the same left
+  edge, immediately right of its emblem, so nothing is hidden behind one. If the
+  first glyph you would report merges with the emblem's oval, it is the rim — drop
+  it, and do not restore a letter you think should be there;
+- a rim arc beside a lower-case letter reads convincingly as a capital — "F", "E",
+  "J", "I". Apply this test: a real first letter has a thin gap of panel background
+  between it and the emblem, and sits on the same left edge as every other name in
+  the panel. A capital that TOUCHES the emblem's outline, with no gap, is the rim.
+  Drop it. Reporting "Felpaseante" or "Jelpaseante" where the panel shows
+  "elpaseante" is exactly the mistake to avoid;
+- a name may begin in lower case. That is the player's name, not something to
+  correct: never add a capital the panel does not show;
+- a long name may WRAP onto two lines inside its row. That is ONE name: join the
+  lines with a single space and emit one row for it;
+- "men_deployed": the men committed to the battle — deployed / engaged /
+  eingesetzte / fielded / initial strength;
+- "enemies_killed": the enemies that row's army killed — enemies defeated /
+  besiegte Gegner / kills;
+- "men_remaining": that row's survivors — survivors / überlebende / remaining.
+
+Identify each column by meaning, from the panel's own header row and language. The
+three headers are usually engaged men, enemies defeated and survivors, in that order
+left to right, but confirm against the header text rather than assuming the order.
+
+THIS PANEL HAS NO LOSSES COLUMN
+
+There are exactly three numeric columns, and none of them is losses or casualties.
+
+- do NOT report a losses figure;
+- do NOT calculate one by subtracting survivors from deployed. A number this panel
+  does not show is a number you do not report.
+
+"outcome" is the verdict text in its own box near the top of the panel, transcribed
+verbatim in the screenshot language ("NORMALER SIEG", "KLARE NIEDERLAGE",
+"Close Victory", ...). It is null if no verdict is visible.
+
+MISSING AND UNREADABLE VALUES
+
+- if a numeric cell is genuinely absent or you cannot read it, emit null;
+- never guess, and never substitute 0 for a value you could not read;
+- a cell that really shows 0 is 0. Do not confuse 0 with null;
+- read small glyphs by shape rather than defaulting to a round number: a 4 has an
+  open diagonal and a stem, a 0 is a closed loop.
+
+Do NOT report:
+
+- the unit cards stacked along the screen's left edge, and their numbers;
+- the command bar, minimap or unit panel along the bottom of the screen;
+- chat lines and system messages over the battlefield;
+- the faction emblems, the tick button and the question-mark button;
+- any total, average or summary row that is not a player;
+- tooltip or pop-up values;
+- any unrelated UI number.
+
+FINAL VERIFICATION:
+
+1. Every player row visible in the panel appears exactly once in "rows".
+2. "rows" is in top-to-bottom screen order, and the own-army group leads it.
+3. Team 1 holds the own-army rows and every allied row; team 2 holds every opposing row.
+4. No team number came from a row's position or from a clan tag in a name.
+5. No row carries a losses figure, computed or otherwise.
+6. Every name and number came from inside the scroll panel, never from the unit cards,
+   the command bar or a chat line.
+7. A wrapped name yielded one row, not two.
+7b. No name gained a leading capital from an emblem rim: every name starts at the same
+    left edge, and a lower-case first letter was left lower-case.
+8. Unreadable numeric cells are null, not 0.
+9. Column identification is based on semantic meaning in the screenshot language, not
+   on any single hard-coded label.
+
+Return JSON only.
+"""
+
 # Games whose extraction prompt returns the whole results table rather than a
 # ready-made report. Their report is derived from that transcription in derive.py.
 STATS_GAMES = {
+    "Attila Total War",
     "Medieval 2 Total War",
+    "Rome Total War",
+    "Shogun 2 Total War",
     "Napoleon Total War",
     "Warhammer 3 Total War",
 }
 
+# Games the classifier can name but no prompt can yet read. Naming one is not a
+# failure of the read — it is the reader knowing what it is looking at and knowing it
+# has no instructions for that panel, which is worth saying plainly rather than
+# handing the screenshot to another game's prompt and getting confident wrong numbers.
+# Rome 2 leaves this dict the moment a real Rome 2 screenshot exists to write against:
+# every R2TW file in assets/test_data is a duplicate of an RTW one, so the panel has
+# never actually been seen here.
+UNREADABLE_GAMES = {
+    "Rome 2 Total War": (
+        "This is Rome 2 Total War. The reader can tell it apart from the first Rome, "
+        "but it has no prompt for Rome 2's panel yet, so nothing was read."
+    ),
+}
+
 EXTRACTION_PROMPTS = {
     "Warhammer 3 Total War": PROMPT_WARHAMMER3,
+    "Attila Total War": PROMPT_ATTILA,
     "Medieval 2 Total War": PROMPT_MEDIEVAL2,
+    "Rome Total War": PROMPT_ROME1,
+    "Shogun 2 Total War": PROMPT_SHOGUN2,
     "Napoleon Total War": PROMPT_NAPOLEON,
 }

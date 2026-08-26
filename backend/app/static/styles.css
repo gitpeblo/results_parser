@@ -1,647 +1,704 @@
+/* Armata — battle results parser.
+   The visual language is the skin handoff's: a rusted iron plate carrying marble
+   reliefs, #e07a34 orange on parchment text. Every photographic texture here sits
+   under a scrim — a gradient, or a filter with brightness below 1 — because without
+   one the text on top of it is unreadable. Keep the scrims. */
+
 :root {
-  --ink: #12100d;
-  --panel: #1c1813;
-  --panel-2: #221d16;
-  --line: #3a3226;
-  --parchment: #e8ddc4;
-  --faded: #8f8672;
-  --brass: #c9962e;
-  --brass-dim: #8a6a24;
-  --blood: #b0392f;
+  --ink: #0d0b09;
+  --accent: #e07a34;
+  --accent-lit: #f0a163;
+  --accent-mid: #e8813f;
+  --accent-dim: #8a4a1c;
+  --text: #f2e0c8;
+  --text-2: #b39c85;
+  --text-3: #9b8772;
+  --faint: #7a6b5c;
+  --line: #3d281a;
+  --line-soft: #2a1d14;
+  --scrim: rgba(6, 4, 3, 0.55);
+  --tile: rgba(6, 4, 3, 0.6);
+  --blood: #7e0f0c;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   background: var(--ink);
-  background-image: radial-gradient(ellipse 120% 60% at 50% -10%, #241e14 0%, var(--ink) 60%);
-  color: var(--parchment);
-  font-family: "Alegreya Sans", system-ui, sans-serif;
-  font-size: 1.05rem;
-  line-height: 1.5;
-  min-height: 100vh;
-  padding: 3rem 1rem 4rem;
+  color: var(--text);
+  font-family: "Barlow Condensed", system-ui, sans-serif;
 }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-lit); }
 
-.page { max-width: 780px; margin: 0 auto; }
+/* ── Skin tokens ────────────────────────────────────────────────────────────── */
+.g { font-family: "Barlow Condensed", system-ui, sans-serif; }
+.m { font-family: "JetBrains Mono", ui-monospace, monospace; }
 
-/* ── Header ─────────────────────────────── */
-header { text-align: center; margin-bottom: 2.5rem; }
+.hd {
+  font: 600 12px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.22em; text-transform: uppercase; color: #d9c3a5;
+}
+.mi {
+  font: 400 10px/1 "JetBrains Mono", monospace;
+  color: var(--text-2); text-shadow: 0 1px 2px #000;
+}
+.kl {
+  font: 400 10px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.2em; text-transform: uppercase; color: #c4ac91;
+  text-shadow: 0 1px 2px #000;
+}
+.kv { font: 700 26px/1 "JetBrains Mono", monospace; color: var(--text); }
+.ch {
+  font: 400 10px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-2);
+  text-shadow: 0 1px 2px #000;
+}
+.row {
+  display: grid; align-items: center;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line-soft);
+  font: 400 13px/1 "JetBrains Mono", monospace;
+  color: #e2cdb4;
+  background: var(--scrim);
+  text-shadow: 0 1px 2px #000;
+}
+.bar { height: 7px; background: #241a12; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8); }
+.bar > span { display: block; height: 7px; }
 
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-bottom: 1.4rem;
-}
-.brand img {
-  display: block;
-  border-radius: 8px;
-  border: 1px solid var(--brass-dim);
-  padding: 2px;
-  background: var(--panel);
-}
-.brand span {
-  font-family: Cinzel, "Times New Roman", serif;
-  font-weight: 500;
-  font-size: 0.95rem;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--faded);
-}
-
-h1 {
-  font-family: Cinzel, "Times New Roman", serif;
-  font-weight: 700;
-  font-size: clamp(1.6rem, 5vw, 2.4rem);
-  letter-spacing: 0.12em;
-  color: var(--parchment);
-}
-h1 .blade { color: var(--brass); }
-
-.rule {
-  width: 220px; height: 1px; margin: 0.9rem auto;
-  background: linear-gradient(90deg, transparent, var(--brass), transparent);
-}
-
-.subtitle {
-  color: var(--faded);
-  font-style: italic;
-  letter-spacing: 0.04em;
-}
-
-/* ── Corner-bracket plate (signature frame) ── */
-.plate { position: relative; padding: 2px; }
-.plate::before, .plate::after,
-.plate > .corners::before, .plate > .corners::after {
-  content: ""; position: absolute; width: 18px; height: 18px;
-  border-color: var(--brass); border-style: solid;
-}
-.plate::before        { top: 0; left: 0;     border-width: 2px 0 0 2px; }
-.plate::after         { top: 0; right: 0;    border-width: 2px 2px 0 0; }
-.plate > .corners::before { bottom: 0; left: 0;  border-width: 0 0 2px 2px; }
-.plate > .corners::after  { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
-
-/* ── Drop zone ──────────────────────────── */
-#drop {
-  border: 1px dashed var(--brass-dim);
-  background: var(--panel);
-  padding: 3rem 1.5rem;
-  text-align: center;
-  cursor: pointer;
-  transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
-}
-#drop:hover, #drop:focus-visible, #drop.over {
-  border-color: var(--brass);
-  background: var(--panel-2);
-  box-shadow: inset 0 0 40px rgba(201, 150, 46, 0.07);
-  outline: none;
-}
-#drop .glyph {
-  font-size: 2.2rem; display: block; margin-bottom: 0.8rem;
-  color: var(--brass);
-}
-#drop .cta { font-weight: 700; letter-spacing: 0.02em; }
-#drop .hint { color: var(--faded); font-size: 0.95rem; margin-top: 0.3rem; }
-
-#drop.busy { cursor: wait; }
-#drop.busy .glyph { animation: pulse 1.4s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.35; } }
-
-/* ── Status line ────────────────────────── */
-/* The swords sit on the message's line, so nothing moves when they appear. */
-#status-row {
-  display: flex; align-items: center; justify-content: center;
-  gap: 0.6rem;
-  margin: 1.2rem 0; min-height: 1.5rem;
-}
-#status { text-align: center; }
-#status.error { color: var(--blood); }
-#status.working { color: var(--faded); font-style: italic; }
-
-/* ── Result card ────────────────────────── */
-#result-card[hidden] { display: none; }
-#result-card {
-  background: var(--panel);
+/* The rusted iron plate. Every panel is one. */
+.pl {
   border: 1px solid var(--line);
-  padding: 1.6rem;
-  margin: 1.5rem 0 2.5rem;
-  display: flex;
-  gap: 1.4rem;
-  align-items: flex-start;
-  animation: rise 0.45s ease-out;
+  background-color: rgba(9, 6, 4, 0.72);
+  background-image:
+    linear-gradient(165deg, rgba(30, 21, 15, 0.86), rgba(5, 3, 2, 0.95)),
+    url("/static/assets/tex-iron.png");
+  background-size: auto, cover;
+  background-blend-mode: normal, luminosity;
+  box-shadow: inset 0 1px 0 rgba(226, 190, 148, 0.1), inset 0 -14px 26px rgba(0, 0, 0, 0.6);
 }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
+.tab, .tab-on, .gtab, .gtab-on {
+  font: 600 12px/1 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-block;
+}
+.tab {
+  letter-spacing: 0.2em; color: #c8b39c;
+  padding: 7px 14px; border: 1px solid var(--line); background: rgba(10, 7, 5, 0.5);
+}
+.tab:hover { color: var(--text); border-color: var(--accent-dim); }
+.tab-on {
+  letter-spacing: 0.2em; color: #150d07;
+  background: linear-gradient(180deg, var(--accent), #a84f19);
+  padding: 7px 14px; border: 1px solid var(--accent-dim);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.4);
+}
+.gtab {
+  letter-spacing: 0.18em; color: var(--text-2);
+  border: 1px solid var(--line); background: rgba(10, 7, 5, 0.45);
+  padding: 7px 13px; text-shadow: 0 1px 2px #000;
+}
+.gtab:hover { color: var(--text); }
+.gtab-on {
+  letter-spacing: 0.18em; color: var(--accent-mid);
+  border: 1px solid var(--accent-dim); background: rgba(90, 40, 12, 0.35);
+  padding: 7px 13px; text-shadow: 0 1px 2px #000;
+}
+/* The one chip that reads as a switch rather than a state. */
+.gtab-all { color: #150d07; background: #d9c3a5; border: 1px solid #d9c3a5; padding: 7px 13px; }
+
+.frz { position: relative; height: 132px; overflow: hidden; border-bottom: 2px solid #0a0705; }
+.ttl {
+  font: 700 30px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.16em; color: var(--text);
+  text-shadow: 0 2px 6px #000, 0 0 22px rgba(209, 102, 42, 0.3);
+}
+
+/* ── Page ground: fog, wall, vignette ──────────────────────────────────────── */
+.ground {
+  position: relative;
+  padding: 56px 48px;
+  background: var(--ink);
+  min-height: 100vh;
+  min-width: 1276px;
+}
+.ground > .fog, .ground > .wall, .ground > .vig { position: absolute; inset: 0; }
+.ground > .fog {
+  background-image: url("/static/assets/tex-cemetery-fog.png");
+  background-size: cover; background-position: center;
+  filter: grayscale(1) contrast(1.1) brightness(0.5);
+}
+.ground > .wall {
+  background-image: url("/static/assets/tex-wall.png");
+  background-size: cover; background-position: center;
+  mix-blend-mode: multiply; opacity: 0.82;
+}
+.ground > .vig {
+  background: radial-gradient(ellipse 80% 70% at 50% 40%, rgba(0, 0, 0, 0.15), rgba(4, 3, 2, 0.75));
+}
+.ground > .inner { position: relative; width: 1180px; margin: 0 auto; }
+
+
+/* ── The panel: plate, iron, drips, vignette ───────────────────────────────── */
+.panel {
+  position: relative; width: 1180px;
+  border: 1px solid var(--line-soft);
+  box-shadow: inset 0 0 0 4px rgba(20, 13, 8, 0.85), 0 18px 44px rgba(0, 0, 0, 0.8);
+}
+.panel > span { position: absolute; inset: 0; z-index: 0; }
+.panel > .plate {
+  background-image: url("/static/assets/tex-plate.png");
+  background-size: cover; background-position: center;
+}
+.panel > .iron {
+  background-image: url("/static/assets/tex-iron.png");
+  background-size: cover; mix-blend-mode: overlay; opacity: 0.55;
+}
+.panel > .drip {
+  background-image: url("/static/assets/tex-drip.png");
+  background-size: 120% auto; background-position: top center;
+  mix-blend-mode: multiply; opacity: 0.5;
+}
+.panel > .vig {
+  background: radial-gradient(ellipse 110% 85% at 50% 45%, rgba(10, 7, 4, 0.35) 30%, rgba(4, 3, 2, 0.9) 100%);
+}
+.panel > .body { position: relative; z-index: 1; }
+
+/* Header rail: rust streak under a dark gradient. */
+.rail {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 18px; height: 52px;
+  background-color: #2a1a0e;
+  background-image:
+    linear-gradient(180deg, rgba(74, 49, 34, 0.6), rgba(15, 9, 5, 0.92)),
+    url("/static/assets/tex-rust-streak.png");
+  background-size: auto, cover; background-position: center;
+  border-bottom: 2px solid var(--accent-dim);
+  box-shadow: inset 0 1px 0 rgba(226, 190, 148, 0.16), 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+.rail img {
+  width: 26px; height: 26px; display: block;
+  border: 1px solid #6b4526;
+  filter: sepia(0.3) contrast(1.1) brightness(0.9);
+}
+.rail .wordmark {
+  font-weight: 700; font-size: 15px; letter-spacing: 0.34em;
+  color: var(--text); text-shadow: 0 1px 0 #0b0806;
+}
+.rail .nav { display: flex; gap: 2px; margin-left: auto; }
+
+/* Friezes — one marble relief per page, always under a scrim. */
+.frz > .relief, .frz > .drip, .frz > .scrim, .frz > .vig { position: absolute; inset: 0; }
+.frz > .relief {
+  background-size: cover;
+  filter: grayscale(0.55) contrast(1.1) brightness(0.86) sepia(0.15);
+}
+.frz > .relief.sarcophagus {
+  background-image: url("/static/assets/relief-sarcophagus.png"); background-position: center 42%;
+}
+.frz > .relief.cavalry {
+  background-image: url("/static/assets/relief-cavalry.png"); background-position: center 30%;
+  filter: grayscale(0.6) contrast(1.12) brightness(0.85) sepia(0.16);
+}
+.frz > .relief.melee {
+  background-image: url("/static/assets/relief-melee.png"); background-position: center 25%;
+}
+.frz > .drip {
+  background-image: url("/static/assets/tex-drip.png");
+  background-size: cover; mix-blend-mode: multiply; opacity: 0.45;
+}
+.frz > .scrim {
+  background: linear-gradient(180deg, rgba(6, 4, 3, 0.3) 0%, rgba(6, 4, 3, 0.1) 40%, rgba(10, 7, 5, 0.95) 100%);
+}
+.frz > .vig {
+  background: radial-gradient(ellipse 75% 95% at 50% 45%, transparent 45%, rgba(4, 3, 2, 0.55));
+}
+.frz > .head {
+  position: absolute; left: 20px; bottom: 14px; z-index: 2;
+  display: flex; align-items: flex-end; gap: 14px;
+}
+.frz .sub { letter-spacing: 0.14em; margin-top: 5px; }
+.frz .avatar {
+  width: 54px; height: 54px; display: block;
+  border: 1px solid var(--accent-dim);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+  filter: sepia(0.25) contrast(1.05) brightness(0.95);
+}
+
+.sheet { padding: 18px 20px 24px; }
+
+/* Footer bands — atmosphere, scrimmed. */
+.band { position: relative; height: 92px; overflow: hidden; border-top: 1px solid var(--line); }
+.band > .img, .band > .scrim { position: absolute; inset: 0; }
+.band > .img { background-size: cover; background-position: center; }
+/* A marble relief, cut and darkened like the frieze at the top of the page. The vase
+   painting that sat here came out bright orange against the plate and read as a
+   picture pasted on rather than a band cut into it. */
+.band.melee > .img {
+  background-image: url("/static/assets/relief-melee.png");
+  background-position: center 22%;
+  filter: grayscale(0.55) contrast(1.1) brightness(0.7) sepia(0.15);
+}
+.band.hoplites > .img {
+  background-image: url("/static/assets/frieze-hoplites.png");
+  filter: contrast(1.05) brightness(0.92) saturate(0.8);
+}
+.band > .scrim { background: linear-gradient(180deg, rgba(8, 5, 3, 0.12), rgba(8, 5, 3, 0.5)); }
+/* The relief band closes a panel, so it fades out downwards into the plate. */
+.band.melee > .scrim {
+  background: linear-gradient(180deg, rgba(8, 5, 3, 0.45), rgba(8, 5, 3, 0.92));
+}
+
+/* ── Common furniture ──────────────────────────────────────────────────────── */
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.tiles.four { grid-template-columns: repeat(4, 1fr); }
+.tile { border: 1px solid var(--line); background: var(--tile); padding: 11px 13px; }
+.tile .kv { margin-top: 8px; }
+.tile.hot {
+  border-color: var(--accent-dim);
+  background: linear-gradient(165deg, rgba(104, 48, 16, 0.6), rgba(24, 12, 6, 0.9));
+  box-shadow: inset 0 1px 0 rgba(255, 200, 150, 0.15);
+  position: relative;
+}
+.tile.hot .kl { color: var(--accent-mid); }
+.tile.hot .kv { color: var(--accent-lit); }
+/* The record's blood drip — drawn, not photographed: no blood texture was supplied. */
+.tile.hot .drop {
+  position: absolute; top: 0; right: 18px; width: 5px; height: 24px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(180deg, var(--blood), #3a0605);
+}
+
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 14px; border-bottom: 1px solid var(--line);
+}
+.pad { padding: 13px 14px; }
+.two-col { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+
+.btn {
+  font: 600 12px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: #150d07; background: linear-gradient(180deg, var(--accent), #a84f19);
+  border: 1px solid var(--accent-dim); padding: 8px 15px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.4);
+  cursor: pointer; font-family: "Barlow Condensed", sans-serif;
+}
+.btn.ghost {
+  color: var(--text-2); background: rgba(10, 7, 5, 0.45);
+  border-color: var(--line); box-shadow: none; text-shadow: 0 1px 2px #000;
+}
+.btn.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--accent-dim); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn:focus-visible, .tab:focus-visible, .gtab:focus-visible { outline: 1px solid var(--accent); }
+
+select.pick {
+  font: 400 12px/1 "JetBrains Mono", monospace;
+  color: var(--text); background: rgba(6, 4, 3, 0.85);
+  border: 1px solid var(--line); padding: 7px 8px; max-width: 22rem;
+}
+select.pick:focus-visible { outline: 1px solid var(--accent); }
+
+/* A panel whose data the model does not hold yet. Marked, never faked. */
+.ph {
+  position: relative;
+  border: 1px dashed var(--accent-dim);
+  background:
+    repeating-linear-gradient(135deg, rgba(224, 122, 52, 0.05) 0 8px, transparent 8px 16px),
+    rgba(6, 4, 3, 0.55);
+}
+.ph-tag {
+  display: inline-block;
+  font: 600 10px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: #150d07; background: var(--accent-mid);
+  padding: 4px 7px;
+}
+/* A figure the data cannot supply. Not a zero, not a dash that might be a reading. */
+.kv.na { color: var(--text-3); letter-spacing: 0.08em; }
+.ph-note { color: var(--text-2); font: 400 11px/1.55 "JetBrains Mono", monospace; text-shadow: 0 1px 2px #000; }
+
+/* ── Upload page ───────────────────────────────────────────────────────────── */
+.upload-grid { display: grid; grid-template-columns: 1fr 372px; gap: 12px; align-items: start; }
+
+#drop {
+  position: relative; overflow: hidden;
+  border: 1px dashed var(--accent-dim);
+  cursor: pointer;
+}
+#drop > .cross, #drop > .scrim { position: absolute; inset: 0; }
+#drop > .cross {
+  background-image: url("/static/assets/tex-cross.png");
+  background-size: cover; background-position: center;
+  filter: grayscale(0.85) brightness(0.4) contrast(1.1);
+}
+#drop > .scrim {
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(6, 4, 3, 0.55), rgba(4, 3, 2, 0.92));
+}
+#drop > .inner { position: relative; padding: 52px 24px; text-align: center; }
+#drop .mark {
+  width: 38px; height: 38px; margin: 0 auto 14px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 18px rgba(224, 122, 52, 0.35);
+  color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+}
+#drop .mark svg { display: block; }
+#drop .cta {
+  font-weight: 600; font-size: 19px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text); text-shadow: 0 2px 5px #000;
+}
+#drop .hint { margin-top: 9px; }
+#drop .choose { margin-top: 18px; padding: 9px 18px; }
+#drop .games { display: flex; justify-content: center; gap: 6px; margin-top: 20px; flex-wrap: wrap; }
+#drop:hover > .scrim, #drop:focus-visible > .scrim, #drop.over > .scrim {
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(30, 14, 4, 0.5), rgba(4, 3, 2, 0.9));
+}
+#drop:hover, #drop:focus-visible, #drop.over { border-color: var(--accent); outline: none; }
+#drop.busy { cursor: wait; }
+
+/* The score's definition, as the mockup sets it: fraction in a box, terms beneath. */
+.formula {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 18px 0 16px;
+  border: 1px solid var(--line); background: rgba(6, 4, 3, 0.6); padding: 14px 0;
+}
+.formula .lhs { font: 400 19px/1 "JetBrains Mono", monospace; color: var(--accent-lit); }
+.formula .eq { font: 400 17px/1 "JetBrains Mono", monospace; color: var(--text-3); }
+.formula .n { font: 400 19px/1 "JetBrains Mono", monospace; color: var(--text); }
+.frac { display: inline-flex; flex-direction: column; text-align: center; }
+.frac span { font: 400 19px/1 "JetBrains Mono", monospace; color: var(--text); }
+.frac .num { padding: 0 7px 3px; }
+.frac .den { border-top: 1px solid #d9c3a5; padding: 3px 7px 0; }
+.terms { display: flex; flex-direction: column; gap: 8px; }
+.terms .mi { line-height: 1.5; }
+.terms b { color: var(--accent-lit); }
+.formula-why {
+  line-height: 1.6; margin-top: 12px;
+  border-top: 1px solid var(--line); padding-top: 10px; color: var(--text-3);
+}
+/* The worked example: the terms read left to right, the result they add up to sits
+   against the right edge, under the panel's own right edge. */
+.formula-values {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  margin-top: 10px; line-height: 1.6;
+  border-top: 1px solid var(--line); padding-top: 10px;
+  color: var(--text);
+}
+#formula-score { white-space: nowrap; color: var(--accent-lit); }
+
+/* Last parse */
+.parse-body { display: flex; gap: 14px; padding: 14px; }
 #thumb {
-  width: 132px; flex: 0 0 auto;
-  border: 1px solid var(--brass-dim);
-  padding: 3px; background: var(--ink);
-  cursor: zoom-in; display: block;
+  flex: 0 0 296px; border: 1px solid #6b4526; padding: 3px;
+  background: rgba(4, 3, 2, 0.8); cursor: zoom-in; display: block;
 }
 #thumb img { width: 100%; display: block; }
-#thumb:hover, #thumb:focus-visible { border-color: var(--brass); outline: none; }
-
-.result-body { flex: 1; min-width: 0; }
-
-.game-badge {
-  display: inline-block;
-  font-family: Cinzel, serif;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--brass);
-  border: 1px solid var(--brass-dim);
-  padding: 0.3rem 0.7rem;
-  margin-bottom: 1.1rem;
-}
-
-/* One row, however many tiles there are: auto-flow column gives each visible tile
-   its own equal column, so hiding the normalised score leaves no empty gap. */
-.stats {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 0.7rem;
-}
-.stat {
-  min-width: 0;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  padding: 0.75rem 0.8rem;
-}
-.stat .num {
-  font-family: Cinzel, serif;
-  font-weight: 700;
-  font-size: 1.55rem;
-  color: var(--brass);
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-.stat .label {
-  color: var(--faded);
-  font-size: 0.66rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-top: 0.2rem;
-}
-
-.inspect-btn {
-  margin-top: 1.2rem;
-  background: none;
-  border: 1px solid var(--brass-dim);
-  color: var(--brass);
-  font-family: Cinzel, serif;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  padding: 0.5rem 0.9rem;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
-}
-.inspect-btn:hover, .inspect-btn:focus-visible {
-  background: var(--panel-2); border-color: var(--brass); outline: none;
-}
-
-/* ── Inspector modal ────────────────────── */
-#modal[hidden] { display: none; }
-#modal {
-  position: fixed; inset: 0; z-index: 10;
-  background: rgba(8, 7, 5, 0.94);
+/* Before anything is read the frame holds its shape: dashed, empty, unclickable. */
+#thumb.empty {
+  border-style: dashed; border-color: var(--line);
+  aspect-ratio: 4 / 3; cursor: default; pointer-events: none;
   display: flex; align-items: center; justify-content: center;
-  padding: clamp(0.5rem, 3vw, 2rem);
 }
+#thumb.empty img { display: none; }
+#thumb.empty::after { content: '\2694'; color: var(--line); font-size: 30px; }
+#thumb:hover, #thumb:focus-visible { border-color: var(--accent); outline: none; }
+.parse-data { flex: 1; min-width: 0; }
 
-.modal-inner {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  width: 100%; max-width: 1400px;
-  max-height: 100%;
-  display: flex;
-  position: relative;
-  animation: rise 0.3s ease-out;
+.card-table { margin-top: 12px; border: 1px solid var(--line); background: rgba(6, 4, 3, 0.5); }
+.r-card { grid-template-columns: 22px 1fr 56px 76px 64px 64px; }
+.ch.r-card { display: grid; padding: 8px 14px; background: rgba(6, 4, 3, 0.6); }
+.ch.r-card span + span, .row.r-card span + span { text-align: right; }
+.ch.r-card span:nth-child(2), .row.r-card span:nth-child(2) { text-align: left; }
+.row.is-submitter {
+  background: linear-gradient(90deg, rgba(112, 52, 18, 0.5), transparent);
+  border-left: 2px solid var(--accent);
+  color: var(--text);
 }
+.row .mark { color: var(--accent-lit); }
+/* A row picked out but not yet committed: marked, clearly not the credited row. */
+.row.is-picked {
+  background: rgba(112, 52, 18, 0.22);
+  box-shadow: inset 2px 0 0 var(--accent-lit);
+}
+.row.is-picked .pick-name { color: var(--accent-lit); border-bottom-color: var(--accent-dim); }
+.row .team { color: var(--text-3); }
+.row .kills { color: var(--accent-lit); }
+/* Marks the values that add up to enemy deployed — the same idea as the old td.feeds. */
+.row .feeds {
+  color: var(--accent-lit);
+  box-shadow: inset 0 -1px 0 var(--accent-dim);
+}
+.row.empty { color: var(--text-3); }
 
-.modal-close {
-  position: absolute; top: 0.2rem; right: 0.5rem; z-index: 2;
-  background: none; border: none; color: var(--faded);
-  font-size: 1.8rem; line-height: 1; padding: 0.1rem 0.4rem;
-  cursor: pointer; font-family: inherit;
-}
-.modal-close:hover, .modal-close:focus-visible { color: var(--brass); outline: none; }
+.card-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.card-actions .mi { margin-left: auto; text-align: right; }
 
-.modal-image {
-  flex: 1 1 60%; min-width: 0;
-  background: var(--ink);
-  display: flex; align-items: center; justify-content: center;
-  overflow: auto; padding: 0.4rem;
+.submitter-status {
+  font: 400 10px/1.4 "JetBrains Mono", monospace;
+  color: var(--text-2); text-shadow: 0 1px 2px #000;
 }
-.modal-image img {
-  max-width: 100%; max-height: calc(100vh - 6rem);
-  display: block; cursor: zoom-in;
-}
-.modal-image.zoomed { align-items: flex-start; justify-content: flex-start; }
-.modal-image.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
+.submitter-status.error { color: #e6705f; }
 
-.modal-data {
-  flex: 0 0 40%; max-width: 400px;
-  border-left: 1px solid var(--line);
-  padding: 1.4rem 1.3rem;
-  overflow-y: auto;
-  max-height: calc(100vh - 4rem);
-}
-
-/* Value groups — chips you can count against the screenshot */
-.group { margin-bottom: 1.25rem; }
-.group-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 0.6rem;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0.3rem; margin-bottom: 0.55rem;
-}
-.group-head .name {
-  font-family: Cinzel, serif; font-weight: 700;
-  font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--parchment);
-}
-.group-head .meta { font-size: 0.8rem; color: var(--faded); white-space: nowrap; }
-.group-head .meta b { color: var(--brass); font-weight: 700; }
-
-.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-/* A card grid keeps the screenshot's own row layout, so the chips line up
-   with the unit cards you are checking them against. */
-.chips.grid { flex-direction: column; flex-wrap: nowrap; }
-.chip-row {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
-  gap: 0.3rem;
-}
-.chips.grid .chip { justify-content: center; }
-.chip-gap { border: 1px dashed var(--line); border-radius: 2px; opacity: 0.35; }
-.chip {
-  background: var(--panel-2); border: 1px solid var(--line);
-  padding: 0.15rem 0.45rem;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex; align-items: baseline; gap: 0.22rem;
-}
-.chip sup { color: var(--faded); font-size: 0.6rem; }
-
-details { margin-top: 1.1rem; }
-summary {
-  color: var(--faded); cursor: pointer; font-size: 0.85rem;
-  letter-spacing: 0.03em;
-}
-summary:hover { color: var(--parchment); }
-pre {
-  background: var(--ink);
-  border: 1px solid var(--line);
-  color: var(--faded);
-  padding: 0.8rem;
-  margin-top: 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.tok-key { color: var(--brass); }
-.tok-str { color: #93a67f; }
-.tok-num { color: var(--parchment); }
-
-@media (max-width: 860px) {
-  .modal-inner { flex-direction: column; max-height: 100%; overflow-y: auto; }
-  .modal-image { flex: 0 0 auto; }
-  .modal-image img { max-height: 42vh; }
-  .modal-data {
-    flex: 1 1 auto; max-width: none;
-    border-left: none; border-top: 1px solid var(--line);
-    max-height: none; overflow-y: visible;
-  }
-}
-
-@media (max-width: 620px) {
-  .stats {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  #result-card { flex-direction: column; }
-  #thumb { width: 100%; max-width: 220px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-  /* With the blades held still there is no clash to spark. */
-  #fencing .spark { display: none; }
-}
-
-/* Battle table — the transcription, laid out like the panel it was read from */
-.modal-inner.with-table .modal-data { flex: 0 0 48%; max-width: 520px; }
-
-.submitter { margin-bottom: 0.7rem; }
-/* On the card the dropdown decides the two totals under it, so it sits with them —
-   but a card is far wider than the modal column it was first written for. */
-#submitter-panel { margin: 0 0 0.9rem; }
-#submitter-panel .submitter-row { max-width: 26rem; }
-.submitter label {
-  display: block;
-  font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--faded);
-  margin-bottom: 0.25rem;
-}
-.submitter-row { display: flex; gap: 0.4rem; }
-.submitter select {
-  flex: 1; min-width: 0;
-  background: var(--panel-2); color: var(--parchment);
-  border: 1px solid var(--line); border-radius: 2px;
-  padding: 0.25rem 0.35rem;
-  font-family: inherit; font-size: 0.85rem;
-}
-.submitter select:focus-visible { outline: 1px solid var(--brass); }
-.submitter button {
-  background: none; color: var(--brass);
-  border: 1px solid var(--brass-dim); border-radius: 2px;
-  padding: 0.25rem 0.7rem;
-  font-family: Cinzel, serif; font-size: 0.7rem;
-  letter-spacing: 0.1em; text-transform: uppercase;
-  cursor: pointer;
-}
-.submitter button:hover:not(:disabled), .submitter button:focus-visible:not(:disabled) {
-  background: var(--panel-2); border-color: var(--brass); outline: none;
-}
-.submitter button:disabled {
-  color: var(--faded); border-color: var(--line);
-  opacity: 0.4; cursor: default;
-}
-/* The submitter as a plain value, sized like the select it stands in for. */
-.submitter-name {
-  flex: 1; min-width: 0;
-  padding: 0.25rem 0.35rem;
-  border: 1px solid transparent;
-  font-size: 0.85rem;
-  color: var(--parchment);
+/* A name in the card table is the control that credits the battle to it. It reads as
+   the row's own text until it is pointed at, so the table stays a table. */
+.row .pick-name {
+  font: inherit; color: inherit; text-shadow: inherit;
+  background: none; border: 0; padding: 0;
+  text-align: left; cursor: pointer;
+  border-bottom: 1px dotted transparent;
+  justify-self: start; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.submitter-name[hidden] { display: none; }
-#result-card.empty .submitter-name { color: var(--faded); }
-.submitter-status { display: block; min-height: 1.1rem; font-size: 0.78rem; color: var(--faded); }
-.submitter-status.working { font-style: italic; }
-.submitter-status.error { color: var(--blood); font-style: normal; }
+.row .pick-name:hover, .row .pick-name:focus-visible {
+  color: var(--accent-lit); border-bottom-color: var(--accent-dim); outline: none;
+}
+/* A row whose kills belong to the other army: nameable, not choosable. */
+.row .barred { color: var(--text-3); cursor: help; }
+#card-rows.busy { pointer-events: none; opacity: 0.7; }
 
-.table-wrap { overflow-x: auto; }
-#stats-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-}
-#stats-table th {
-  color: var(--faded); font-weight: 400;
-  font-size: 0.68rem; letter-spacing: 0.08em;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-  padding: 0 0.3rem 0.25rem;
-}
-#stats-table th.num, #stats-table td.num { text-align: right; }
-#stats-table td { padding: 0.16rem 0.3rem; white-space: nowrap; }
-#stats-table td.player {
-  max-width: 11rem; overflow: hidden; text-overflow: ellipsis;
-}
-/* The game panel splits its teams with a rule; so does this. */
-#stats-table tr.team-rule td {
-  border-top: 1px solid var(--line);
-  padding-top: 0.3rem;
-  color: var(--faded);
-  font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase;
-}
-#stats-table tr.is-submitter { background: var(--panel-2); }
-#stats-table tr.is-submitter td { color: var(--brass); }
-#stats-table tr.is-submitter td.player::before { content: '▸ '; color: var(--brass); }
-/* Marks the values that add up to enemy deployed. */
-#stats-table td.feeds { color: var(--parchment); box-shadow: inset 0 -1px 0 var(--brass-dim); }
-
-/* Score tiles and the overlay that shows how they were reckoned */
-
-.card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-.inspect-btn.ghost { border-color: var(--line); color: var(--faded); }
-.inspect-btn.ghost:hover, .inspect-btn.ghost:focus-visible {
-  border-color: var(--brass-dim); color: var(--parchment);
+/* ── Status line and the fencing loader ────────────────────────────────────── */
+#status-row {
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  margin: 12px 0 0; min-height: 20px;
 }
 
-#result-card { position: relative; }
-.formula-overlay[hidden] { display: none; }
-.formula-overlay {
-  /* Anchored to the card's top and sides but free at the bottom: the definition never
-     scrolls and is never clipped, and where it needs a few pixels more than the card
-     has, it takes them from the space below instead. */
-  position: absolute; top: 0; left: 0; right: 0;
-  min-height: 100%;
-  background: rgba(18, 16, 13, 0.97);
-  border: 1px solid var(--brass-dim);
-  padding: 0.85rem 1.1rem;
-  display: flex; flex-direction: column; justify-content: center;
-  gap: 0.1rem;
+/* While the screenshot is being read. How long the reading takes is the model's to
+   know, not ours, so the band sweeps the track instead of claiming a fraction — the
+   seconds counting up beside it are the only figure here, and they are measured. */
+#progress[hidden] { display: none; }
+#progress .bar {
+  position: relative; overflow: hidden;
+  height: 9px; border: 1px solid var(--line);
+  background: rgba(6, 4, 3, 0.8);
 }
-.formula-close {
-  position: absolute; top: 0.3rem; right: 0.6rem;
-  background: none; border: none; color: var(--faded);
-  font-size: 1.4rem; line-height: 1; cursor: pointer;
+#progress .sweep {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 38%; height: auto;
+  background: linear-gradient(90deg,
+    transparent, var(--accent-dim) 30%, var(--accent) 50%, var(--accent-lit) 62%, transparent);
+  animation: sweep 1.6s ease-in-out infinite;
 }
-.formula-close:hover, .formula-close:focus-visible { color: var(--brass); outline: none; }
-.formula-intro { color: var(--faded); font-size: 0.843rem; }
-.formula-line {
-  display: flex; align-items: center; justify-content: center;
-  gap: 0.4rem;
-  font-family: Cinzel, serif;
-  font-size: 0.903rem;
-  margin: 0.05rem auto 0.25rem;
+@keyframes sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(263%); }
 }
-.formula-line .lhs { font-size: 0.943rem; }
-.formula-line .eq { color: var(--faded); }
-/* A stacked fraction, ruled like the one in the note it came from. */
-.frac { display: inline-flex; flex-direction: column; text-align: center; }
-.frac .fnum { padding: 0 0.4rem 0.05rem; }
-.frac .fden { border-top: 1px solid var(--parchment); padding: 0.05rem 0.4rem 0; }
-.formula-line.boxed {
-  border: 1px solid var(--line); padding: 0.25rem 0.6rem;
-  color: var(--brass);
-}
-.formula-line.boxed .frac .fden { border-top-color: var(--brass); }
-.formula-note { font-size: 0.843rem; color: var(--faded); line-height: 1.35; }
-.formula-note b { color: var(--parchment); font-weight: 700; }
-/* The three terms, symbols in their own column so they read down the margin. */
-.formula-terms { list-style: none; margin: 0.1rem 0 0.15rem; }
-.formula-terms li {
-  display: grid; grid-template-columns: 1.3rem auto;
-  align-items: baseline;
-  font-size: 0.843rem; color: var(--faded); line-height: 1.4;
-}
-.formula-terms b { font-family: Cinzel, serif; font-weight: 700; color: var(--brass); }
-.formula-why {
-  font-size: 0.833rem;
-  color: var(--faded);
-  font-style: italic;
-  line-height: 1.35;
-}
-.formula-values {
-  font-size: 0.843rem; color: var(--parchment);
-  font-variant-numeric: tabular-nums;
-  border-top: 1px solid var(--line);
-  padding-top: 0.3rem; margin-top: 0.25rem;
-  line-height: 1.35;
-}
+.progress-line { display: flex; align-items: center; gap: 9px; }
+#status { font: 400 11px/1.4 "JetBrains Mono", monospace; color: var(--text-2); }
+#status.error { color: #e6705f; }
+#status.working { color: var(--text-2); }
 
-/* Empty state — the card holds its shape before a battle has been read */
-#result-card.empty .game-badge { color: var(--faded); border-color: var(--line); }
-#result-card.empty .stat .num { color: var(--faded); }
-#result-card.empty #thumb {
-  border-style: dashed;
-  border-color: var(--line);
-  aspect-ratio: 4 / 3;
-  pointer-events: none;
-  display: flex; align-items: center; justify-content: center;
-}
-#result-card.empty #thumb img { display: none; }
-#result-card.empty #thumb::after {
-  content: '⚔';
-  color: var(--line);
-  font-size: 1.7rem;
-}
-.inspect-btn:disabled {
-  color: var(--faded); border-color: var(--line); cursor: default;
-}
-.inspect-btn:disabled:hover { background: none; border-color: var(--line); }
-
-/* ── Score distribution ─────────────────── */
-#distribution {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  padding: 1.2rem 1.4rem 1rem;
-  margin: 0 0 2.5rem;
-}
-.block-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 0.6rem;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0.35rem; margin-bottom: 0.7rem;
-}
-.block-head .name {
-  font-family: Cinzel, serif; font-weight: 700;
-  font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
-  color: var(--parchment);
-}
-.block-head .meta { font-size: 0.8rem; color: var(--faded); }
-
-/* The battle's standing against the others, above the plot that shows them. */
-#dist-z {
-  display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;
-  margin-bottom: 0.55rem;
-}
-#dist-z .z-label {
-  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--faded);
-}
-#dist-z .z-value {
-  font-family: Cinzel, serif; font-weight: 700; font-size: 1.15rem;
-  color: var(--brass); line-height: 1;
-}
-#dist-z .z-note { font-size: 0.78rem; color: var(--faded); font-variant-numeric: tabular-nums; }
-
-/* One control row above the plot it scopes. */
-.dist-controls {
-  display: flex; align-items: center; gap: 0.55rem;
-  margin-bottom: 0.5rem;
-}
-.dist-controls label {
-  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--faded);
-}
-.dist-controls input[type="range"] {
-  flex: 0 1 200px;
-  accent-color: var(--brass);
-  background: none;
-  cursor: pointer;
-}
-.dist-controls output {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.82rem; color: var(--brass);
-  min-width: 1.5rem;
-}
-
-#dist-plot { position: relative; }
-#dist-plot[hidden] { display: none; }
-#dist-chart { width: 100%; height: auto; display: block; overflow: visible; }
-/* Chrome one step off the surface, hairline and solid — the data is the loud part. */
-#dist-chart .grid { stroke: var(--line); stroke-width: 1; }
-#dist-chart .tick {
-  fill: var(--faded); font-size: 14px; font-variant-numeric: tabular-nums;
-  font-family: "Alegreya Sans", system-ui, sans-serif;
-}
-#dist-chart .tick-y { text-anchor: end; }
-#dist-chart .tick-x { text-anchor: middle; }
-#dist-chart .marker { stroke: var(--parchment); stroke-width: 1; }
-#dist-chart .marker-label {
-  fill: var(--parchment); font-size: 14px; letter-spacing: 0.03em;
-  font-family: "Alegreya Sans", system-ui, sans-serif;
-}
-#dist-chart .hit { cursor: default; }
-#dist-chart .hit:focus-visible { outline: 1px solid var(--brass); }
-
-#dist-tooltip {
-  position: absolute; top: 0; transform: translateX(-50%);
-  background: var(--ink); border: 1px solid var(--line);
-  color: var(--parchment); font-size: 0.76rem;
-  padding: 0.15rem 0.45rem; white-space: nowrap; pointer-events: none;
-}
-#dist-tooltip[hidden] { display: none; }
-
-#dist-empty { color: var(--faded); font-size: 0.85rem; font-style: italic; }
-#dist-empty[hidden] { display: none; }
-
-/* ── Fencing, while the screenshot is read ── */
-#fencing[hidden] { display: none; }
-/* Nudged onto the text's ink rather than its line box, and scaled up from there.
-   Both are transforms, so neither can reopen the row or move the page. */
-#fencing {
-  display: flex; flex: 0 0 auto;
-  transform: translateY(-3px) scale(1.3);
-}
+#fencing { display: flex; flex: 0 0 auto; transform: scale(1.1); }
 #fencing svg { width: 26px; height: 22px; overflow: visible; }
-#fencing .blade { fill: var(--parchment); }
-#fencing .guard {
-  stroke: var(--brass); stroke-width: 2.4; stroke-linecap: round;
-}
-#fencing .grip { stroke: var(--brass-dim); stroke-width: 2.6; stroke-linecap: round; }
-#fencing .pommel { fill: var(--brass); }
+#fencing .blade { fill: var(--text); }
+#fencing .guard { stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; }
+#fencing .grip { stroke: var(--accent-dim); stroke-width: 2.6; stroke-linecap: round; }
+#fencing .pommel { fill: var(--accent); }
 /* Each blade pivots on its own pommel, the two out of phase, so they close and part. */
 #fencing .sword { transform-box: view-box; }
-#fencing .sword.left {
-  transform-origin: 14px 46px;
-  animation: fence-left 1.15s ease-in-out infinite;
-}
-#fencing .sword.right {
-  transform-origin: 50px 46px;
-  animation: fence-right 1.15s ease-in-out infinite;
-}
-@keyframes fence-left {
-  0%, 100% { transform: rotate(-15deg); }
-  50% { transform: rotate(9deg); }
-}
-@keyframes fence-right {
-  0%, 100% { transform: rotate(15deg); }
-  50% { transform: rotate(-9deg); }
-}
-/* The spark lands on the beat where the blades meet. */
+#fencing .sword.left { transform-origin: 14px 46px; animation: fence-left 1.15s ease-in-out infinite; }
+#fencing .sword.right { transform-origin: 50px 46px; animation: fence-right 1.15s ease-in-out infinite; }
+@keyframes fence-left { 0%, 100% { transform: rotate(-15deg); } 50% { transform: rotate(9deg); } }
+@keyframes fence-right { 0%, 100% { transform: rotate(15deg); } 50% { transform: rotate(-9deg); } }
 #fencing .spark {
   transform-box: view-box; transform-origin: 32px 33px;
-  stroke: var(--brass); stroke-width: 1.2; stroke-linecap: round;
+  stroke: var(--accent); stroke-width: 1.2; stroke-linecap: round;
   animation: clash 1.15s ease-out infinite;
 }
 @keyframes clash {
   0%, 42% { opacity: 0; transform: scale(0.4); }
   52% { opacity: 0.85; transform: scale(0.9); }
   66%, 100% { opacity: 0; transform: scale(1.3); }
+}
+
+/* ── Charts ────────────────────────────────────────────────────────────────── */
+.chart { position: relative; }
+.chart svg { position: relative; width: 100%; height: auto; display: block; margin-top: 10px; }
+.chart .grid { stroke: var(--line-soft); }
+.chart .axis { stroke: var(--line); }
+.chart .tick {
+  fill: var(--faint); font-family: "JetBrains Mono", monospace; font-size: 8px;
+}
+.chart .tick-y { text-anchor: end; }
+.chart .tick-x { text-anchor: middle; }
+.chart .marker { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .marker-label {
+  fill: var(--text); font-family: "JetBrains Mono", monospace; font-size: 8px;
+}
+.chart .hit { cursor: default; }
+.chart .hit:focus-visible { outline: 1px solid var(--accent); }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chart .dot { fill: var(--accent-lit); }
+
+/* The distribution sits on the ossuary, dimmed hard so the bars read against it. */
+.ossuary { position: relative; overflow: hidden; }
+.ossuary > .img, .ossuary > .scrim { position: absolute; inset: 0; }
+.ossuary > .img {
+  background-image: url("/static/assets/ossuary.png");
+  background-size: cover; background-position: center 40%;
+  filter: grayscale(0.5) brightness(0.5) contrast(1.1); opacity: 0.85;
+}
+.ossuary > .scrim { background: linear-gradient(180deg, rgba(6, 4, 3, 0.7), rgba(6, 4, 3, 0.88)); }
+.ossuary > .over { position: relative; }
+
+.bins { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.bins input[type="range"] { flex: 0 1 160px; accent-color: var(--accent); cursor: pointer; }
+.bins output { font: 400 11px/1 "JetBrains Mono", monospace; color: var(--accent-lit); min-width: 1.4rem; }
+
+#dist-tooltip {
+  position: absolute; top: 0; transform: translateX(-50%);
+  background: rgba(6, 4, 3, 0.95); border: 1px solid var(--line);
+  color: var(--text); font: 400 10px/1.4 "JetBrains Mono", monospace;
+  padding: 3px 6px; white-space: nowrap; pointer-events: none; z-index: 3;
+}
+#dist-tooltip[hidden] { display: none; }
+
+.sparkline { width: 84px; height: 18px; justify-self: end; }
+.sparkline polyline { fill: none; stroke-width: 1.5; stroke: #8d7a63; }
+.sparkline.lead polyline { stroke: var(--accent); }
+
+.barline {
+  display: grid; grid-template-columns: 96px 1fr 34px;
+  align-items: center; gap: 10px;
+  font: 400 12px/1 "JetBrains Mono", monospace; color: #e2cdb4;
+}
+.barline .n { text-align: right; color: var(--text-3); }
+.bars { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+
+.empty-note {
+  font: 400 11px/1.6 "JetBrains Mono", monospace; color: var(--text-2);
+  text-shadow: 0 1px 2px #000; padding: 14px;
+}
+
+/* ── Leaderboard / recent battles rows ─────────────────────────────────────── */
+.r-board { grid-template-columns: 26px 1fr 52px 52px 52px 84px; }
+.ch.r-board { display: grid; padding: 8px 14px; background: rgba(6, 4, 3, 0.6); }
+.ch.r-board span:not(:nth-child(2)):not(:first-child), .row.r-board span:not(:nth-child(2)):not(:first-child) { text-align: right; }
+.r-recent { grid-template-columns: 70px 1fr 88px 58px 46px; }
+.ch.r-recent { display: grid; padding: 8px 14px; background: rgba(6, 4, 3, 0.6); }
+.ch.r-recent span:nth-child(n+3), .row.r-recent span:nth-child(n+3) { text-align: right; }
+.row a { color: inherit; }
+.row a:hover { color: var(--accent-lit); }
+.row .dim { color: var(--text-3); }
+.row .lead { color: var(--accent-lit); font-weight: 700; }
+
+/* ── Inspector modal ───────────────────────────────────────────────────────── */
+#modal[hidden] { display: none; }
+#modal {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgba(6, 4, 3, 0.94);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.modal-inner {
+  position: relative;
+  width: 100%; max-width: 1400px; max-height: 100%;
+  display: flex;
+  border: 1px solid var(--line);
+  background-color: rgba(9, 6, 4, 0.96);
+  background-image: linear-gradient(165deg, rgba(30, 21, 15, 0.9), rgba(5, 3, 2, 0.97)),
+    url("/static/assets/tex-iron.png");
+  background-size: auto, cover;
+  background-blend-mode: normal, luminosity;
+}
+.modal-close {
+  position: absolute; top: 4px; right: 10px; z-index: 2;
+  background: none; border: none; color: var(--text-2);
+  font-size: 26px; line-height: 1; padding: 0 6px; cursor: pointer;
+}
+.modal-close:hover, .modal-close:focus-visible { color: var(--accent); outline: none; }
+.modal-image {
+  flex: 1 1 60%; min-width: 0;
+  background: rgba(4, 3, 2, 0.85);
+  display: flex; align-items: center; justify-content: center;
+  overflow: auto; padding: 6px;
+}
+.modal-image img { max-width: 100%; max-height: calc(100vh - 96px); display: block; cursor: zoom-in; }
+.modal-image.zoomed { align-items: flex-start; justify-content: flex-start; }
+.modal-image.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
+.modal-data {
+  flex: 0 0 40%; max-width: 420px;
+  border-left: 1px solid var(--line);
+  padding: 18px 16px; overflow-y: auto; max-height: calc(100vh - 48px);
+}
+.modal-inner.with-table .modal-data { flex: 0 0 48%; max-width: 560px; }
+/* The close button sits over the first line, so that line keeps clear of it. */
+.modal-data > .group-head:first-child { padding-right: 26px; }
+
+.group { margin-bottom: 18px; }
+.group-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  border-bottom: 1px solid var(--line); padding-bottom: 5px; margin-bottom: 8px;
+}
+.group-head .meta { font: 400 10px/1 "JetBrains Mono", monospace; color: var(--text-2); white-space: nowrap; }
+.group-head .meta b { color: var(--accent-lit); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+/* A card grid keeps the screenshot's own row layout, so the chips line up with the
+   unit cards you are checking them against. */
+.chips.grid { flex-direction: column; flex-wrap: nowrap; }
+.chip-row { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 4px; }
+.chips.grid .chip { justify-content: center; }
+.chip-gap { border: 1px dashed var(--line); opacity: 0.35; }
+.chip {
+  background: var(--tile); border: 1px solid var(--line);
+  padding: 2px 6px;
+  font: 400 12px/1.4 "JetBrains Mono", monospace; color: #e2cdb4;
+  display: inline-flex; align-items: baseline; gap: 3px;
+}
+.chip sup { color: var(--text-3); font-size: 8px; }
+
+.table-wrap { overflow-x: auto; }
+#stats-table {
+  width: 100%; border-collapse: collapse;
+  font: 400 12px/1.5 "JetBrains Mono", monospace; color: #e2cdb4;
+}
+#stats-table th {
+  font: 400 10px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--text-2); font-weight: 400; text-align: left;
+  border-bottom: 1px solid var(--line); padding: 0 5px 5px;
+}
+#stats-table th.num, #stats-table td.num { text-align: right; }
+#stats-table td { padding: 3px 5px; white-space: nowrap; }
+#stats-table td.player { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+#stats-table tr.team-rule td {
+  border-top: 1px solid var(--line); padding-top: 6px;
+  font: 400 10px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2);
+}
+#stats-table tr.is-submitter { background: linear-gradient(90deg, rgba(112, 52, 18, 0.5), transparent); }
+#stats-table tr.is-submitter td { color: var(--accent-lit); }
+#stats-table tr.is-submitter td.player::before { content: '▸ '; color: var(--accent); }
+#stats-table td.feeds { color: var(--text); box-shadow: inset 0 -1px 0 var(--accent-dim); }
+
+details { margin-top: 14px; }
+summary {
+  color: var(--text-2); cursor: pointer;
+  font: 400 10px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.18em; text-transform: uppercase;
+}
+summary:hover { color: var(--text); }
+pre {
+  background: rgba(4, 3, 2, 0.85); border: 1px solid var(--line);
+  color: var(--text-2); padding: 10px; margin-top: 8px;
+  font: 400 11px/1.55 "JetBrains Mono", monospace;
+  white-space: pre-wrap; word-break: break-word;
+}
+.tok-key { color: var(--accent-lit); }
+.tok-str { color: #93a67f; }
+.tok-num { color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  /* With the blades held still there is no clash to spark. */
+  #fencing .spark { display: none; }
+  /* A band that cannot sweep would sit frozen at the left, reading as stalled: hold
+     the whole track lit instead, which says "working" without moving. */
+  #progress .sweep {
+    position: static; display: block; width: 100%; height: 100%;
+    background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+  }
 }

@@ -23,9 +23,19 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Battle Results Parser", lifespan=lifespan)
+app = FastAPI(title="Battle Archive", lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+# The three pages, each its own file over the same header, stylesheet and scripts.
+# Which one is served is all that changes between them; the data every one of them
+# shows comes from the same /analyze and /results answers.
+PAGES = {
+    "/": "index.html",
+    "/stats": "stats.html",
+    "/players": "players.html",
+}
 
 
 @app.middleware("http")
@@ -38,14 +48,24 @@ async def revalidate_page_assets(request, call_next):
     costs a request, not a download.
     """
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/static/"):
+    if request.url.path in PAGES or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
 
 
 @app.get("/")
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(STATIC_DIR / PAGES["/"])
+
+
+@app.get("/stats")
+def stats_page():
+    return FileResponse(STATIC_DIR / PAGES["/stats"])
+
+
+@app.get("/players")
+def players_page():
+    return FileResponse(STATIC_DIR / PAGES["/players"])
 
 
 @app.post("/analyze")
@@ -54,6 +74,10 @@ async def analyze(file: UploadFile, session: Session = Depends(get_session)):
     try:
         result = ocr.parse_image(data)
     except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    # The provider being down is not this upload's fault: 503, with the reason, rather
+    # than an unhandled 500 whose body the page cannot even parse.
+    except ocr.ModelUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except ocr.InvalidImageError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -104,16 +128,32 @@ def set_submitter(
                 "so its report cannot be re-derived."
             ),
         )
-    if record.game not in derive.SELECTABLE_SUBMITTER:
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                f"{record.game} always reports the submitting player's own army, "
-                "so its submitter cannot be changed."
-            ),
-        )
+    # A game that reads kills off unit cards keeps them: they are the army's, not the
+    # chosen row's, so they survive the re-derivation untouched. What they cannot
+    # survive is a jump to the other team, whose cards are in the grid this record
+    # does not hold.
+    kill_values = None
+    kill_rows = None
+    if record.game in derive.CARD_KILL_GAMES:
+        rows = record.stats.get("rows") or []
+        allowed_team = derive.card_grid_team(record.stats)
+        if 0 <= submitter_index < len(rows):
+            chosen_team = rows[submitter_index].get("team")
+            if chosen_team != allowed_team:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"This {record.game} result holds the unit cards of team "
+                        f"{allowed_team} only, so its kills cannot be credited to "
+                        f"team {chosen_team}. Choose a player on team {allowed_team}."
+                    ),
+                )
+        kill_values = record.kill_values
+        kill_rows = record.kill_rows
     try:
-        report = derive.report_from_stats(record.stats, submitter_index)
+        report = derive.report_from_stats(
+            record.stats, submitter_index, kill_values=kill_values, kill_rows=kill_rows
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
