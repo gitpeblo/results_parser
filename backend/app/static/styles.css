@@ -322,7 +322,7 @@ select.pick:focus-visible { outline: 1px solid var(--accent); }
 .ph-note { color: var(--text-2); font: 400 11px/1.55 "JetBrains Mono", monospace; text-shadow: 0 1px 2px #000; }
 
 /* ── Upload page ───────────────────────────────────────────────────────────── */
-.upload-grid { display: grid; grid-template-columns: 1fr 372px; gap: 12px; align-items: start; }
+.upload-grid { display: grid; grid-template-columns: 1fr 372px; gap: 10px; }
 
 #drop {
   position: relative; overflow: hidden;
