@@ -136,6 +136,11 @@ def image_to_png_b64(data: bytes) -> str:
 COLUMN_SHARE = 0.40
 COLUMN_SCALE = 2
 
+# Rome II also draws card columns and benefits from enlarged crops, but its report
+# kills come from the centre table. It therefore belongs here, not in
+# derive.CARD_KILL_GAMES (whose grids are themselves the score source).
+CROPPED_CARD_GAMES = derive.CARD_KILL_GAMES | {"Rome 2 Total War"}
+
 
 def column_crops(img: Image.Image) -> tuple[str, str]:
     """The left and right edges of the frame, enlarged, as base64 PNGs.
@@ -327,7 +332,11 @@ def panel_result(game: str, panel: dict) -> dict:
     """
     try:
         stats = derive.stats_from_panel(game, panel)
-        kill_rows, kill_values = derive.card_kills_for(panel, 0)
+        # Only games whose centre table has no kills derive them from cards. Rome II
+        # has side grids too, but its authoritative per-player total is already a
+        # centre-table column.
+        kill_rows, kill_values = (derive.card_kills_for(panel, 0)
+                                  if game in derive.CARD_KILL_GAMES else (None, None))
         report = derive.report_from_stats(
             stats, 0, kill_values=kill_values, kill_rows=kill_rows
         )
@@ -360,7 +369,7 @@ def extract_results(
     # how much of the model's resolution lands on the digits.
     prompt = EXTRACTION_PROMPTS[game]
     images = [image_b64]
-    if game in derive.CARD_KILL_GAMES and crops is not None:
+    if game in CROPPED_CARD_GAMES and crops is not None:
         prompt = COLUMN_CROP_PREAMBLE + prompt
         images = [image_b64, *crops]
 
@@ -409,7 +418,7 @@ def parse_image(data: bytes) -> dict:
     image_b64 = as_png_b64(img)
     game = classify_game(client, image_b64)
     # Cropped only once the game is known, since only two of them read kills off cards.
-    crops = column_crops(img) if game in derive.CARD_KILL_GAMES else None
+    crops = column_crops(img) if game in CROPPED_CARD_GAMES else None
     extracted = extract_results(client, image_b64, game, crops)
 
     panel = extracted.get("panel")
@@ -430,4 +439,3 @@ def parse_image(data: bytes) -> dict:
         "submitter_index": submitter_index,
         **report,
     }
-

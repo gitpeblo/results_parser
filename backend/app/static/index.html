@@ -66,6 +66,7 @@
                 <div class="tab-on choose">Choose a file</div>
                 <div class="games" id="games">
                   <span class="gtab" data-game="Rome Total War">Rome</span>
+                  <span class="gtab" data-game="Rome 2 Total War">Rome 2</span>
                   <span class="gtab" data-game="Medieval 2 Total War">Medieval 2</span>
                   <span class="gtab" data-game="Shogun 2 Total War">Shogun 2</span>
                   <span class="gtab" data-game="Attila Total War">Attila</span>
@@ -95,8 +96,8 @@
                 <div id="status" role="status"></div>
             </div>
           <div class="pl" style="margin-top:6px">
-            <div class="panel-head">
-              <span class="hd" id="parse-title">Last parse</span>
+            <div class="panel-head parse-progress-head">
+              <span class="hd" id="parse-title">Progress</span>
               <div id="progress" hidden>
                 <div class="bar"><span class="sweep"></span></div>
                 <div class="progress-line">
@@ -141,7 +142,10 @@
             </div>
 
             <div class="parse-body">
-              <a id="thumb" class="empty" href="#" aria-label="Inspect the screenshot beside the parsed record"><img alt="Submitted battle screenshot"></a>
+              <div class="parse-lead">
+                <div class="hd parse-data-title">Parsed data</div>
+                <a id="thumb" class="empty" href="#" aria-label="Inspect the screenshot beside the parsed record"><img alt="Submitted battle screenshot"></a>
+              </div>
               <div class="parse-data">
                 <!-- The panel drawn in its own shape, or — for a record read before
                      the twin existed — the generic table it was always drawn as. -->

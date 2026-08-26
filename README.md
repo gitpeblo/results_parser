@@ -1,8 +1,13 @@
 # Battle Archive
 
-Reads screenshots of a game's battle results, performs OCR via Mistral vision models, and parses the data into structured form stored in Postgres. Currently reads six Total War titles (Rome, Medieval 2, Shogun 2, Attila, Napoleon and Warhammer 3).
+Reads screenshots of a game's battle results, performs OCR via Mistral vision models, and parses the data into structured form stored in Postgres. Currently reads seven Total War titles (Rome, Rome 2, Medieval 2, Shogun 2, Attila, Napoleon and Warhammer 3).
 
-A screenshot is uploaded to the API, classified by game, then the player's kill values and the enemy's deployed-strength values are extracted and saved. Results are returned as JSON and listed on a small web page.
+A screenshot is uploaded to the API, classified by game, then every player's kill
+values and enemy deployed-strength values are extracted. One result is stored for
+each player the screenshot contains enough information to score; rows whose kills
+are not visible remain in the shared transcription but are not filed as scored
+results. The upload response shows the default player's result, and all stored
+results are listed on the web pages.
 
 ## Quick start
 
@@ -199,11 +204,15 @@ Napoleon no survivors. `duration` is null for the panels that do not time the ba
 
 `report` is what the page displays: `player` is whichever row `submitter_index`
 points at, and `enemy_deployed_values` collects the deployed strength of every row
-*not* on that player's team. `submitter_selectable` says whether a different row may
-be chosen with the `PATCH` above — false for Warhammer 3, whose kills come from one
-army's unit cards rather than a column, so there is nothing to choose. `kill_rows` is
-that card grid, empty slots included, and null for the games that report kills in a
-column.
+*not* on that player's team. `submitter_selectable` says whether a different scorable
+row may be chosen with the `PATCH` above. `kill_rows` is the selected player's card
+grid, empty slots included, and null for games that report kills in a table column.
+
+New uploads store one such report per scorable row. For card-grid panels this means
+the rows explicitly linked to the visible left and right grids; for table-kill panels
+it means every row with a readable kills value and a non-zero enemy deployment total.
+Choosing another scorable row switches to its sibling stored report rather than
+overwriting the current one.
 
 `stats` is null for records written before the whole table was transcribed.
 
@@ -217,12 +226,10 @@ and the classifier is told to keep them apart:
   grouped under headings that name whose army each group is, so its teams come from
   the headings rather than from block order. Read by `PROMPT_ROME1`, checked against
   `assets/test_data/RTW_0.webp` and `RTW_1.webp`.
-- **Rome 2 Total War** — the sequel. The classifier can name it, but there is no
-  prompt for its panel: it sits in `prompts.UNREADABLE_GAMES`, and an upload of one is
-  refused with a message saying which game it is. No Rome 2 screenshot exists in this
-  repo to write a prompt against — every `R2TW_*` file in `assets/test_data` turned
-  out to be a duplicate of an `RTW_*` one, which is how the first game came to be
-  filed under the second's name until 26 Aug 2026.
+- **Rome 2 Total War** — the sequel. Its dark three-panel screen places unit-card
+  grids at the sides and two team blocks in the centre, with deployed, losses and
+  enemies-killed columns plus a battle-duration clock. The grids are retained for the
+  digital twin; scoring uses the centre table's per-player kills total.
 
 ### When a read fails
 

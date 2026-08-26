@@ -144,6 +144,7 @@ _ADAPTERS = {
     "Attila Total War": _rows_from_blocks,
     "Medieval 2 Total War": _rows_from_blocks,
     "Rome Total War": _rows_from_groups,
+    "Rome 2 Total War": _rows_from_blocks,
     "Shogun 2 Total War": _rows_from_blocks,
     "Napoleon Total War": _rows_from_flat,
 }
@@ -276,3 +277,34 @@ def report_from_stats(
         "total_killed": sum(kill_values),
         "total_deployed": sum(enemy_deployed_values),
     }
+
+
+def scorable_reports(game: str, panel: dict | None, stats: dict) -> list[dict]:
+    """One indexed report for every player this screenshot contains a score for.
+
+    A table-kill game can score a row when its kills cell was read. A card-kill game
+    can score only rows explicitly linked to a visible side grid. In both cases an
+    enemy deployed total is required, because N*K/E is undefined when E is zero.
+    """
+    rows = stats.get("rows") if isinstance(stats, dict) else None
+    if not isinstance(rows, list):
+        return []
+
+    reports = []
+    for index, row in enumerate(rows):
+        kill_rows = None
+        kill_values = None
+        if game in CARD_KILL_GAMES:
+            kill_rows, kill_values = card_kills_for(panel or {}, index)
+            if kill_values is None:
+                continue
+        elif row.get("enemies_killed") is None:
+            continue
+
+        report = report_from_stats(
+            stats, index, kill_values=kill_values, kill_rows=kill_rows
+        )
+        if report["total_deployed"] <= 0:
+            continue
+        reports.append({"submitter_index": index, **report})
+    return reports

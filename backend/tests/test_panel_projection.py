@@ -10,7 +10,8 @@ because the projection is what is being tested, not the reading.
 import pytest
 
 from app.derive import (
-    card_kills_for, report_from_stats, rows_from_panel, stats_from_panel,
+    card_kills_for, report_from_stats, rows_from_panel, scorable_reports,
+    stats_from_panel,
 )
 
 WARHAMMER = "Warhammer 3 Total War"
@@ -122,6 +123,14 @@ def test_an_empty_card_slot_contributes_nothing_and_a_zero_contributes_zero():
     _, kill_values = card_kills_for(WH3_9, 0)
     assert len(kill_values) == 9
     assert 0 in kill_values
+
+
+def test_every_visible_card_owner_gets_a_report_and_other_rows_do_not():
+    reports = scorable_reports(WARHAMMER, WH3_9, stats_from_panel(WARHAMMER, WH3_9))
+    assert [report["submitter_index"] for report in reports] == [0, 2]
+    assert [report["player"] for report in reports] == [
+        "(Arm)_Katragon", "(Arm)_SirPrize",
+    ]
 
 
 def test_the_projected_report_is_the_one_todays_prompt_produces():
@@ -353,6 +362,49 @@ def test_a_group_naming_no_role_is_refused():
 def test_a_group_naming_an_unknown_role_is_refused():
     with pytest.raises(ValueError):
         rows_from_panel(ROME, {"groups": [{"role": "spectator", "rows": [{}]}]})
+
+
+# ── Rome II: two positional blocks between two unit-card grids ───────────────
+
+ROME2 = "Rome 2 Total War"
+ROME2_PANEL = {
+    "verdict": "Pyrrhussieg", "duration": "00:16:20",
+    "left": {"faction": "Pontos", "grid": [[141, 125], [149, 137]]},
+    "right": {"faction": "Rom", "grid": [[159, 121], [169, 257]]},
+    "columns": [
+        {"label": "Wichtiger Charakter", "field": "player"},
+        {"label": "Aufgestellt", "field": "men_deployed"},
+        {"label": "Verluste", "field": "men_lost"},
+        {"label": "Getötet", "field": "enemies_killed"},
+    ],
+    "blocks": [
+        {"rows": [
+            {"player": "(Arm)_Eigesl", "men_deployed": 2240,
+             "men_lost": 1678, "enemies_killed": 2443},
+            {"player": "(Arm)_Katragon", "men_deployed": 2680,
+             "men_lost": 1739, "enemies_killed": 2587},
+        ]},
+        {"rows": [
+            {"player": "RandomBrother", "men_deployed": 2840,
+             "men_lost": 2236, "enemies_killed": 2453},
+        ]},
+    ],
+}
+
+
+def test_rome2_blocks_project_to_two_teams():
+    rows = rows_from_panel(ROME2, ROME2_PANEL)
+    assert [row["team"] for row in rows] == [1, 1, 2]
+    assert rows[0]["enemies_killed"] == 2443
+
+
+def test_rome2_report_uses_table_kills_not_side_card_kills():
+    from app.ocr import panel_result
+
+    result = panel_result(ROME2, ROME2_PANEL)
+    assert result["total_killed"] == 2443
+    assert result["kill_rows"] is None
+    assert result["enemy_deployed_values"] == [2840]
 
 
 # ── Shogun 2: a header strip, then blocks in frames of their own ──────────────

@@ -11,21 +11,30 @@
 // either side of its blocks; a single-frame panel is one table whose blocks are
 // divided in place.
 const TWIN_LAYOUTS = {
-  'Warhammer 3 Total War': { regions: 'three', lord: true, verdict: false },
-  'Attila Total War': { regions: 'three', lord: false, verdict: true },
+  'Warhammer 3 Total War': { regions: 'three', lord: true, verdict: false,
+    framedBlocks: true, className: 'twin-warhammer' },
+  'Attila Total War': { regions: 'three', lord: false, verdict: true,
+    className: 'twin-attila' },
   // Medieval 2 heads the panel with its verdict and captions the table beneath it,
   // then divides the blocks with a bare rule — no heading, no emblem, no mark.
-  'Medieval 2 Total War': { regions: 'single', verdict: true, title: true },
+  'Medieval 2 Total War': { regions: 'single', verdict: true, title: true,
+    blankNameHeader: true, className: 'twin-medieval' },
   // Rome names its groups instead of dividing them: each sits under a heading saying
   // whose army it is, so it needs no rule between them.
-  'Rome Total War': { regions: 'single', verdict: true, title: true, groups: true },
+  'Rome Total War': { regions: 'single', verdict: true, title: true, titleFirst: true,
+    groups: true, blankNameHeader: true, className: 'twin-rome' },
+  // Rome II repeats the shared table header for each of its two central team blocks;
+  // its card grids are visual evidence, while scoring uses the centre kills column.
+  'Rome 2 Total War': { regions: 'three', lord: false, verdict: true,
+    className: 'twin-rome2' },
   // Shogun 2 puts its verdict and clock in one strip along the top, then frames each
   // block separately and names it in its own margin.
-  'Shogun 2 Total War': { regions: 'single', strip: true, framed: true },
+  'Shogun 2 Total War': { regions: 'single', strip: true, framed: true,
+    className: 'twin-shogun' },
   // Napoleon draws neither rule nor heading between its teams: a marker in the
   // far-left gutter spans each team's rows, under two selectable tabs.
   'Napoleon Total War': { regions: 'single', verdict: true, tabs: true,
-    flat: true, gutter: true },
+    verdictFirst: true, flat: true, gutter: true, className: 'twin-napoleon' },
 };
 
 function twinSupports(game) {
@@ -77,8 +86,8 @@ const FIELD_LABELS = {
 // means, so English follows from the role the same way a column's does.
 const ROLE_HEADINGS = {
   own: 'Your army',
-  allied: 'Allied armies',
-  enemy: 'Enemy armies',
+  allied: 'Allied army',
+  enemy: 'Enemy army',
 };
 
 // The panel's own wording, kept on the element that replaced it, so what the reader
@@ -105,12 +114,16 @@ function chromeNode(panel, key, className) {
 
 // The block's own header row, in the panel's order. A column the twin has no English
 // word for keeps the panel's, and a header the panel leaves blank stays blank.
-function twinHeader(columns) {
+function twinHeader(columns, options = {}) {
   const head = el('div', 'twin-head');
   columns.forEach((column) => {
     const cell = el('span', column.field === 'player' ? 'twin-name' : 'twin-num');
-    const english = FIELD_LABELS[column.field];
     const own = column.label === null || column.label === undefined ? '' : column.label;
+    // Rome draws a name column but deliberately leaves its header blank. The field
+    // still says "player" so rows can be derived, but the twin must not turn that
+    // internal field name into wording the screenshot never contained.
+    const english = options.blankNameHeader && column.field === 'player'
+      ? '' : FIELD_LABELS[column.field];
     cell.textContent = english || own;
     if (english && own && english !== own) keepOriginal(cell, own);
     head.appendChild(cell);
@@ -121,7 +134,9 @@ function twinHeader(columns) {
 // One row. The row whose unit cards the panel shows is marked the way the panel marks
 // it, so the link between a grid and its owner is visible rather than asserted.
 function twinRow(row, columns) {
-  const line = el('div', `twin-row${row.cards ? ' twin-shown' : ''}`);
+  const sideClass = row.cards === 'left' || row.cards === 'right'
+    ? ` twin-cards-${row.cards}` : '';
+  const line = el('div', `twin-row${row.cards ? ' twin-shown' : ''}${sideClass}`);
   if (row.cards) line.title = `This row's unit cards are the ${row.cards} column`;
   columns.forEach((column) => {
     if (column.field === 'player') {
@@ -205,7 +220,9 @@ function twinCentre(panel, layout) {
   const columns = Array.isArray(panel.columns) ? panel.columns : [];
   // The name column takes the free space; the rest are sized to their numbers.
   centre.style.setProperty('--numcols', Math.max(columns.length - 1, 1));
-  (panel.blocks || []).forEach((block) => centre.appendChild(twinBlock(block, columns)));
+  (panel.blocks || []).forEach((block) => centre.appendChild(twinBlock(block, columns, {
+    framed: layout.framedBlocks,
+  })));
   if (layout.verdict && panel.duration) {
     centre.appendChild(el('div', 'twin-duration', panel.duration));
   }
@@ -228,7 +245,13 @@ function teamRuns(rows) {
 // that never leaves its table. Medieval 2 today; Rome and Napoleon will differ only
 // in what divides the blocks.
 function twinSingle(panel, layout) {
-  const frame = el('div', 'twin twin-single');
+  const frame = el('div', `twin twin-single${layout.className ? ` ${layout.className}` : ''}`);
+  // Napoleon suspends the verdict above the tabbed table. Other single-frame games
+  // place their chrome after any controls, so this is an explicit layout property.
+  if (layout.verdictFirst) {
+    const leadingVerdict = chromeNode(panel, 'verdict', 'twin-verdict');
+    if (leadingVerdict) frame.appendChild(leadingVerdict);
+  }
   // The tab strip above the table, with the one actually showing lit.
   if (layout.tabs && Array.isArray(panel.tabs)) {
     const tabs = el('div', 'twin-tabs');
@@ -249,13 +272,19 @@ function twinSingle(panel, layout) {
     if (panel.duration) strip.appendChild(el('span', 'twin-duration', panel.duration));
     frame.appendChild(strip);
   }
-  const verdict = layout.verdict && chromeNode(panel, 'verdict', 'twin-verdict');
-  if (verdict) frame.appendChild(verdict);
   const title = layout.title && chromeNode(panel, 'title', 'twin-title');
-  if (title) frame.appendChild(title);
+  const verdict = layout.verdict && !layout.verdictFirst
+    && chromeNode(panel, 'verdict', 'twin-verdict');
+  if (layout.titleFirst) {
+    if (title) frame.appendChild(title);
+    if (verdict) frame.appendChild(verdict);
+  } else {
+    if (verdict) frame.appendChild(verdict);
+    if (title) frame.appendChild(title);
+  }
   const columns = Array.isArray(panel.columns) ? panel.columns : [];
   frame.style.setProperty('--numcols', Math.max(columns.length - 1, 1));
-  frame.appendChild(twinHeader(columns));
+  frame.appendChild(twinHeader(columns, layout));
   // A panel that names its groups needs nothing between them; one that divides them
   // with a bare rule gets the rule, which is the whole of its division.
   // A flat panel gathers its own runs: consecutive rows sharing a team number are
@@ -281,7 +310,7 @@ function twinSingle(panel, layout) {
 }
 
 function twinThree(panel, layout) {
-  const box = el('div', 'twin twin-three');
+  const box = el('div', `twin twin-three${layout.className ? ` ${layout.className}` : ''}`);
   box.appendChild(twinSide(panel.left, layout, 'twin-left'));
   box.appendChild(twinCentre(panel, layout));
   box.appendChild(twinSide(panel.right, layout, 'twin-right'));

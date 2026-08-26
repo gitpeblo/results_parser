@@ -330,9 +330,9 @@ function renderScoreboard(envelope) {
   const scored = rows.filter((row) => row.score !== null);
   const best = scored.length ? scored[0].score : 0;
   note.textContent = scored.length === rows.length
-    ? `all ${rows.length} players scored`
-    : `${scored.length} of ${rows.length} scored \u2014 this panel shows`
-      + ' one army\u2019s kills per side';
+    ? `scores available for all ${rows.length} players`
+    : `scores available for ${scored.length} of ${rows.length} players \u2014 screenshot shows`
+      + ` kills for only those ${scored.length}`;
 
   rows.forEach((row) => {
     const line = el('div', `row r-score${row.isSubmitter ? ' is-submitter' : ''}`
@@ -344,7 +344,7 @@ function renderScoreboard(envelope) {
         ? 'kills not on this panel'
         : `${fmtInt(row.kills)} / ${fmtInt(row.enemyDeployed)} \u00b7 ${row.teamSize}`),
       scoreBar(row.score, best),
-      el('span', 'val', fmtScore(row.score)),
+      el('span', 'val', row.score === null ? '\u2014' : `S = ${fmtScore(row.score)}`),
     );
     scoreRows.appendChild(line);
   });
@@ -564,17 +564,19 @@ function stopProgress() {
 // Back to the state the page opens in: the crossed swords in the frame, dashes in
 // every slot, nothing clickable, and no numbers left over from the battle before to
 // be mistaken for this one's.
-function clearResult() {
+function clearResult(showPreview = false) {
   current = null;
   lastReadSeconds = null;
 
   if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
   currentObjectUrl = null;
   thumb.classList.add('empty');
+  thumb.classList.remove('preview');
+  thumb.setAttribute('aria-label', 'Inspect the screenshot beside the parsed record');
   thumbImg.removeAttribute('src');
   modalImg.removeAttribute('src');
 
-  parseTitle.textContent = 'Last parse';
+  parseTitle.textContent = 'Progress';
   parseMeta.textContent = '';
   document.getElementById('scoreboard-note').textContent = '';
   scoreRows.innerHTML = '';
@@ -583,6 +585,7 @@ function clearResult() {
   twinMount.hidden = true;
   twinMount.innerHTML = '';
   legacyTable.hidden = true;
+  legacyTable.classList.remove('preview-table');
   legacyRows.innerHTML = '';
 
   jsonButtons.forEach((button) => { button.hidden = true; });
@@ -591,6 +594,28 @@ function clearResult() {
   submitterStatus.className = 'submitter-status';
   rankLine.textContent = '';
   rankChart.replaceChildren();
+
+  if (showPreview) renderParsePreview();
+}
+
+function renderParsePreview() {
+  parseTitle.textContent = 'Progress';
+  parseMeta.textContent = '';
+  thumb.classList.add('preview');
+  thumb.setAttribute('aria-label', 'Screenshot placeholder');
+
+  legacyTable.hidden = false;
+  legacyTable.classList.add('preview-table');
+  for (let i = 0; i < 4; i += 1) {
+    const line = el('div', 'row r-card preview-row');
+    for (let cell = 0; cell < 6; cell += 1) line.appendChild(el('span'));
+    legacyRows.appendChild(line);
+  }
+  for (let i = 0; i < 3; i += 1) {
+    const line = el('div', 'row r-score preview-row');
+    for (let cell = 0; cell < 5; cell += 1) line.appendChild(el('span'));
+    scoreRows.appendChild(line);
+  }
 }
 
 async function upload(file) {
@@ -600,10 +625,14 @@ async function upload(file) {
   startProgress();
 
   // The battle on the card is not this file's, so it goes before the read starts
-  // rather than after it finishes: the frame shows the swords for as long as there
-  // is nothing to show, and never one battle's screenshot beside another's numbers.
+  // rather than after it finishes. The newly selected screenshot is put in the fixed
+  // frame immediately, so OCR never swaps it for an unrelated empty-state symbol.
   clearResult();
   const objectUrl = URL.createObjectURL(file);
+  currentObjectUrl = objectUrl;
+  thumbImg.src = objectUrl;
+  modalImg.src = objectUrl;
+  thumb.classList.remove('empty');
 
   const form = new FormData();
   form.append('file', file);
@@ -616,14 +645,11 @@ async function upload(file) {
     statusLine.className = '';
     statusLine.textContent = '';
     // The screenshot appears with the numbers read off it, not before them.
-    currentObjectUrl = objectUrl;
-    thumbImg.src = objectUrl;
-    modalImg.src = objectUrl;
-    thumb.classList.remove('empty');
     show(envelope);
   } catch (err) {
-    // Nothing was read, so there is nothing to show: the frame keeps its swords.
-    URL.revokeObjectURL(objectUrl);
+    // Nothing was read, so return to the quiet initial skeleton. clearResult also
+    // releases the selected file's object URL.
+    clearResult(true);
     statusLine.className = 'error';
     statusLine.textContent = `The scribes could not read this battle: ${err.message}`;
   } finally {
@@ -634,4 +660,4 @@ async function upload(file) {
 
 // The card holds its shape before anything is read, by the same reckoning that
 // empties it between two reads, so the two states cannot drift apart.
-clearResult();
+clearResult(true);

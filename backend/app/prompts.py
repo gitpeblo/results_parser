@@ -78,6 +78,11 @@ Rome 2 Total War (the sequel — a different game from the Rome Total War above)
 - the modern Warscape interface, the same generation as Attila and Warhammer 3:
   framed panels drawn over the battlefield, dark or sepia, with the verdict as a
   panel header;
+- three tall dark panels stand side by side: unit cards for one faction on the left,
+  the player-results table in the centre, and unit cards for the other faction on
+  the right;
+- the centre stacks two team blocks, each repeating Player, Deployed, Losses and
+  Enemies Killed headings, and places the battle duration beneath them;
 - it carries NONE of Rome Total War's marks: no cream scroll with a rolled bar top
   and bottom, no Greek-key border down the inner edges, no round tick button
   centred under the rows, and no rows grouped under "your army / allied / enemy"
@@ -309,6 +314,84 @@ FINAL VERIFICATION:
 15. "columns" holds one entry per column the block header shows, in header order, including the name column, with every label verbatim in the screenshot's language.
 15. Exactly one row per block carries a "cards" value, or none at all if no row in that block is outlined. Two rows in one block may never both carry one.
 16. "mark" is "victor", "defeated" or null, and no verdict string is invented.
+
+Return JSON only.
+"""
+
+
+# Rome II's multiplayer results screen: two unit-card panels flank a central table.
+# Unlike Attila and Warhammer, kills are already totalled per player in that table;
+# the side grids are retained for the twin, not used to derive the report.
+PROMPT_ROME2 = """
+Analyze this Rome 2 Total War battle-results screenshot. This is the sequel with a
+dark three-panel Warscape interface, not the ivory scroll from Rome Total War (2004).
+
+Transcribe the complete results interface. Return ONLY JSON matching this schema:
+
+{
+  "verdict": "Pyrrhussieg",
+  "verdict_en": "Pyrrhic Victory",
+  "duration": "00:16:20",
+  "left": {"faction": "Pontos", "faction_en": "Pontus", "grid": [
+    [141, 125, 222, 371, 231], [149, 137, 81, 25, 51],
+    [202, 154, 114, 160, 224], [55, 23, 28, 63, 31]
+  ]},
+  "right": {"faction": "Rom", "faction_en": "Rome", "grid": [
+    [null, 159, 121, 80, 79], [169, 257, 166, 74, 104],
+    [62, 66, 65, 149, 210], [112, 148, 125, 247, 56]
+  ]},
+  "columns": [
+    {"label": "Wichtiger Charakter", "field": "player"},
+    {"label": "Aufgestellt", "field": "men_deployed"},
+    {"label": "Verluste", "field": "men_lost"},
+    {"label": "Getötet", "field": "enemies_killed"}
+  ],
+  "blocks": [
+    {"rows": [
+      {"player": "(Arm)_Eigesl...", "cards": "left", "men_deployed": 2240,
+       "men_lost": 1678, "enemies_killed": 2443}
+    ]},
+    {"rows": [
+      {"player": "RandomBrother", "cards": "right", "men_deployed": 2840,
+       "men_lost": 2236, "enemies_killed": 2453}
+    ]}
+  ]
+}
+
+LAYOUT AND LANGUAGE
+
+- "left" and "right" are the two outer unit-card panels, in screen position.
+- "faction" is the panel heading verbatim and "faction_en" is its established
+  English name: for example, German "Rom" becomes "Rome" and "Pontos" becomes
+  "Pontus". If the panel is already English, repeat the same name under both keys.
+  Translate only the faction label; player names always remain verbatim.
+- "grid" preserves the visible card layout row by row and left to right. Each entry
+  is the kill count printed on that card; an empty slot is null. Do not read costs,
+  health, ammunition, card indices, or any other small number.
+- "columns" is the centre table's repeated header row, once, in left-to-right order.
+  Keep labels verbatim but identify fields by meaning in the screenshot language.
+- The first column is the player / important-character name column. The remaining
+  columns mean Deployed, Losses, and Enemies Killed.
+- "blocks" contains the upper team and lower team, in screen order. Include every
+  visible player row exactly once. A divider and a repeated header separate teams.
+- Every player row also carries "cards": "left", "right", or null. The centre table
+  visibly highlights/selects the player whose unit cards are displayed in each outer
+  panel: mark that row "left" for the left grid and "right" for the right grid. All
+  other rows are null. Do not assign a grid merely from team position; use the row's
+  visible selection/highlight and faction emblem. Exactly one row should own each
+  populated side grid.
+- A wrapped or clipped player name is one row. Transcribe what is visibly readable;
+  do not invent missing characters.
+- "verdict" is the central heading verbatim and "verdict_en" its English rendering.
+- "duration" is only the battle-duration clock, without its label.
+- Unreadable numeric cells and empty card positions are null, never zero.
+- Read only the three results panels. Ignore the battlefield/background, tips,
+  buttons, decorative icons and unrelated UI text.
+
+FINAL CHECK: both team blocks are present; every table number is in its semantic
+column; every card count remains in its screen position; one visibly selected row
+owns each populated grid; the table's enemies-killed values are not recomputed from
+card grids.
 
 Return JSON only.
 """
@@ -1343,6 +1426,7 @@ PANEL_GAMES = {
     "Medieval 2 Total War",
     "Napoleon Total War",
     "Rome Total War",
+    "Rome 2 Total War",
     "Shogun 2 Total War",
     "Warhammer 3 Total War",
 }
@@ -1354,18 +1438,14 @@ PANEL_GAMES = {
 # Rome 2 leaves this dict the moment a real Rome 2 screenshot exists to write against:
 # every R2TW file in assets/test_data is a duplicate of an RTW one, so the panel has
 # never actually been seen here.
-UNREADABLE_GAMES = {
-    "Rome 2 Total War": (
-        "This is Rome 2 Total War. The reader can tell it apart from the first Rome, "
-        "but it has no prompt for Rome 2's panel yet, so nothing was read."
-    ),
-}
+UNREADABLE_GAMES = {}
 
 EXTRACTION_PROMPTS = {
     "Warhammer 3 Total War": PROMPT_WARHAMMER3,
     "Attila Total War": PROMPT_ATTILA,
     "Medieval 2 Total War": PROMPT_MEDIEVAL2,
     "Rome Total War": PROMPT_ROME1,
+    "Rome 2 Total War": PROMPT_ROME2,
     "Shogun 2 Total War": PROMPT_SHOGUN2,
     "Napoleon Total War": PROMPT_NAPOLEON,
 }

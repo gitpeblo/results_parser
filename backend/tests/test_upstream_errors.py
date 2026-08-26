@@ -70,9 +70,7 @@ def test_an_answer_passes_straight_through():
     assert _complete(Answering(), model="m", messages=[]) == "the answer"
 
 
-# A recognised game with no prompt of its own: the reader says which game it is rather
-# than handing the panel to a neighbouring game's prompt.
-def test_a_recognised_but_unreadable_game_is_refused_by_name(monkeypatch):
+def test_rome2_is_now_a_readable_classification(monkeypatch):
     from app import ocr
 
     class Answer:
@@ -84,10 +82,7 @@ def test_a_recognised_but_unreadable_game_is_refused_by_name(monkeypatch):
         choices = [Answer()]
 
     monkeypatch.setattr(ocr, "_complete", lambda client, **kwargs: Reply())
-    with pytest.raises(ocr.UnknownGameError) as raised:
-        ocr.classify_game(object(), "")
-    assert "Rome 2" in str(raised.value)
-    assert "no prompt" in str(raised.value)
+    assert ocr.classify_game(object(), "") == "Rome 2 Total War"
 
 
 def test_a_panel_from_no_known_game_is_refused_too(monkeypatch):

@@ -164,6 +164,49 @@ def test_the_panels_own_wording_is_kept_rather_than_discarded():
     assert "On the panel:" in TWIN_JS
 
 
+def test_rome2_prompt_requests_english_faction_names():
+    from app.prompts import PROMPT_ROME2
+
+    assert '"faction_en"' in PROMPT_ROME2
+    assert '"Pontus"' in PROMPT_ROME2 and '"Rome"' in PROMPT_ROME2
+
+
+def test_rome2_prompt_links_each_card_grid_to_its_selected_player():
+    from app.prompts import PROMPT_ROME2
+
+    assert '"cards": "left"' in PROMPT_ROME2
+    assert '"cards": "right"' in PROMPT_ROME2
+    assert "visible selection/highlight" in PROMPT_ROME2
+
+
+def test_warhammer_twin_uses_framed_three_panel_layout():
+    assert "'Warhammer 3 Total War'" in TWIN_JS
+    assert "framedBlocks: true" in TWIN_JS
+    assert "twin-warhammer" in TWIN_JS
+
+
+def test_attila_twin_uses_its_continuous_three_panel_layout():
+    assert "'Attila Total War'" in TWIN_JS
+    assert "className: 'twin-attila'" in TWIN_JS
+
+
+def test_medieval_twin_uses_an_unlabelled_name_column():
+    assert "'Medieval 2 Total War'" in TWIN_JS
+    assert "className: 'twin-medieval'" in TWIN_JS
+    assert "blankNameHeader: true" in TWIN_JS
+
+
+def test_napoleon_twin_places_the_verdict_above_its_tabs():
+    assert "'Napoleon Total War'" in TWIN_JS
+    assert "verdictFirst: true" in TWIN_JS
+    assert "className: 'twin-napoleon'" in TWIN_JS
+
+
+def test_shogun_twin_uses_a_shared_header_and_result_gutters():
+    assert "'Shogun 2 Total War'" in TWIN_JS
+    assert "className: 'twin-shogun'" in TWIN_JS
+
+
 def test_a_field_the_twin_has_no_word_for_keeps_the_panels_own():
     """The fallback is what stops an unlisted column rendering as a blank heading."""
     assert "english || own" in TWIN_JS

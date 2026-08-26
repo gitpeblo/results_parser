@@ -84,27 +84,44 @@ async def analyze(file: UploadFile, session: Session = Depends(get_session)):
     except (ocr.UnknownGameError, ocr.ExtractionError) as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
-    record = AnalysisResult(
-        player=result["player"],
-        filename=file.filename or "",
-        game=result["game"],
-        kill_values=result["kill_values"],
-        kill_rows=result["kill_rows"],
-        panel=result["panel"],
-        enemy_deployed_values=result["enemy_deployed_values"],
-        total_killed=result["total_killed"],
-        total_deployed=result["total_deployed"],
-        stats=result["stats"],
-        submitter_index=result["submitter_index"],
-    )
-    session.add(record)
+    reports = derive.scorable_reports(result["game"], result["panel"], result["stats"])
+    if not reports:
+        raise HTTPException(
+            status_code=502,
+            detail="The panel was transcribed, but contains no player with enough data to score.",
+        )
+
+    records = []
+    for report in reports:
+        record = AnalysisResult(
+            player=report["player"],
+            filename=file.filename or "",
+            game=result["game"],
+            kill_values=report["kill_values"],
+            kill_rows=report["kill_rows"],
+            panel=result["panel"],
+            enemy_deployed_values=report["enemy_deployed_values"],
+            total_killed=report["total_killed"],
+            total_deployed=report["total_deployed"],
+            stats=result["stats"],
+            submitter_index=report["submitter_index"],
+        )
+        session.add(record)
+        records.append(record)
     session.commit()
     # The same screenshot read twice leaves two identical rows, which would count
     # twice in the distribution. The newest survives, so this record's id stands.
     remove_duplicates(session)
     session.commit()
-    session.refresh(record)
-    return record.to_dict()
+    # Keep the upload card on the parser's default row when it is scorable; otherwise
+    # show the first scorable row. Every other scorable row is already in /results.
+    shown = next(
+        (record for record in records
+         if record.submitter_index == result["submitter_index"]),
+        records[0],
+    )
+    session.refresh(shown)
+    return shown.to_dict()
 
 
 @app.patch("/results/{result_id}")
@@ -129,6 +146,19 @@ def set_submitter(
                 "so its report cannot be re-derived."
             ),
         )
+    # New uploads already hold one sibling record per scorable player. Switching the
+    # card should select that row rather than mutate one sibling into a duplicate.
+    sibling = session.scalar(
+        select(AnalysisResult).where(
+            AnalysisResult.id != record.id,
+            AnalysisResult.filename == record.filename,
+            AnalysisResult.game == record.game,
+            AnalysisResult.stats == record.stats,
+            AnalysisResult.submitter_index == submitter_index,
+        ).order_by(AnalysisResult.id.desc())
+    )
+    if sibling is not None:
+        return sibling.to_dict()
     # A game that reads kills off unit cards credits the CHOSEN row's own grid. Both
     # grids are transcribed and each says which row it belongs to, so a record no
     # longer holds one army's kills to be handed to whoever is picked — and there is
