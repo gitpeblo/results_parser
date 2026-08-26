@@ -53,14 +53,51 @@ function twinCell(row, column) {
   return `${value} (${shown})`;
 }
 
-// The block's own header row, in the panel's order and the panel's words. A blank
-// header stays blank: some panels label their name column with nothing at all.
+// What each column holds, in English, whatever the screenshot's language. The twin
+// reads the same for a German panel as an English one, which is the point: the reader
+// checking it does not have to know the language the battle was fought in.
+//
+// This is a lookup on the FIELD, not a translation of the label — the reader has
+// already said which value the column carries, so nothing has to be understood twice
+// and there is nothing to mistranslate. A column whose field is not listed keeps the
+// panel's own word.
+const FIELD_LABELS = {
+  player: 'Player',
+  men_deployed: 'Deployed',
+  men_lost: 'Losses',
+  men_remaining: 'Remaining',
+  enemies_killed: 'Enemies killed',
+  prisoners: 'Prisoners',
+  skill_rating: 'Skill rating',
+  rating_change: 'Rating change',
+  achievements: 'Achievements',
+};
+
+// Rome names its groups rather than numbering them, and the role is what the heading
+// means, so English follows from the role the same way a column's does.
+const ROLE_HEADINGS = {
+  own: 'Your army',
+  allied: 'Allied armies',
+  enemy: 'Enemy armies',
+};
+
+// The panel's own wording, kept on the element that replaced it, so what the reader
+// actually transcribed is a hover away and never simply lost.
+function keepOriginal(node, original) {
+  if (original) node.title = `On the panel: ${original}`;
+  return node;
+}
+
+// The block's own header row, in the panel's order. A column the twin has no English
+// word for keeps the panel's, and a header the panel leaves blank stays blank.
 function twinHeader(columns) {
   const head = el('div', 'twin-head');
   columns.forEach((column) => {
     const cell = el('span', column.field === 'player' ? 'twin-name' : 'twin-num');
-    cell.textContent = column.label === null || column.label === undefined
-      ? '' : column.label;
+    const english = FIELD_LABELS[column.field];
+    const own = column.label === null || column.label === undefined ? '' : column.label;
+    cell.textContent = english || own;
+    if (english && own && english !== own) keepOriginal(cell, own);
     head.appendChild(cell);
   });
   return head;
@@ -116,16 +153,23 @@ function twinBlock(block, columns, options = {}) {
   // A panel that repeats its header above every block gets one each; a panel that
   // heads the whole table once gets it once, from the caller.
   if (options.rule) box.appendChild(el('div', 'twin-rule'));
-  if (block.mark) {
-    box.appendChild(el('div', 'twin-mark', MARKS[block.mark] || block.mark));
+
+  // ONE line naming the group, in English, however this panel names it: an emblem it
+  // draws (mark, or Napoleon's gutter marker), or a heading it writes (Rome's role).
+  // The panel's own word — "Sieger", "Eure Armee" — rides along on hover rather than
+  // taking a line of its own, so the twin never says the same thing twice.
+  const emblem = block.mark || block.marker;
+  const english = ROLE_HEADINGS[block.role] || (emblem ? MARKS[emblem] || emblem : null);
+  const own = block.heading || block.label || null;
+  const shown = english || own;
+  if (shown) {
+    const cls = emblem && !options.gutter ? 'twin-mark'
+      : (options.gutter ? 'twin-gutter' : 'twin-group');
+    const node = el('div', cls, shown);
+    if (english && own && english !== own) keepOriginal(node, own);
+    box.appendChild(node);
   }
-  // A group's own words for itself — Rome's "Eure Armee", Shogun 2's "Sieger" — or,
-  // where the panel draws a mark instead of a word, that mark spelled out.
-  const label = block.label || block.heading
-    || (block.marker ? MARKS[block.marker] || block.marker : null);
-  if (label) {
-    box.appendChild(el('div', options.gutter ? 'twin-gutter' : 'twin-group', label));
-  }
+
   if (!options.sharedHeader) box.appendChild(twinHeader(columns));
   (block.rows || []).forEach((row) => box.appendChild(twinRow(row, columns)));
   return box;

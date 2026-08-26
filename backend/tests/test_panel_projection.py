@@ -369,13 +369,13 @@ S2TW_0 = {
         {"label": "Feinde getötet", "field": "enemies_killed"},
     ],
     "blocks": [
-        {"label": "Verlierer", "rows": [
+        {"mark": "defeated", "label": "Verlierer", "rows": [
             {"player": "(Arm)_HMS Artibella", "men_deployed": 2220,
              "men_lost": 1534, "enemies_killed": 760},
             {"player": "(Arm)_Katragon", "men_deployed": 1760,
              "men_lost": 1561, "enemies_killed": 1181},
         ]},
-        {"label": "Sieger", "rows": [
+        {"mark": "victor", "label": "Sieger", "rows": [
             {"player": "Romeo", "men_deployed": 2104,
              "men_lost": 435, "enemies_killed": 1172},
             {"player": "Strategist 2", "men_deployed": 2000,

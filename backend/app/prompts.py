@@ -644,6 +644,7 @@ Return ONLY JSON matching this schema:
   ],
   "blocks": [
     {
+      "mark": "defeated",
       "label": "Verlierer",
       "rows": [
         {"player": "(Arm)_HMS Artibella", "men_deployed": 2220,
@@ -697,6 +698,11 @@ player name, then that player's numbers.
 - "label": the word in the block's own LEFT MARGIN, beside its faction banner,
   naming that block winner or loser — "Sieger", "Verlierer", "Winner", "Loser".
   Report it VERBATIM in the screenshot's language, and null where none is drawn;
+- "mark": what that same word MEANS, as one of exactly two English words whatever the
+  panel's language: "victor" where the margin names the winner, "defeated" where it
+  names the loser. Null where no word is drawn, or where you cannot tell which it is.
+  This is the one place the panel's language is translated rather than copied, and it
+  is a choice between two fixed words, not a free rendering;
 - that label does NOT follow position. The winning block may be the upper one or the
   lower one, so read each block's own margin rather than inferring from the verdict
   or from which block comes first;
@@ -763,6 +769,8 @@ FINAL VERIFICATION:
 4. Every block carries the word from its own left margin as "label", verbatim, or
    null where none is drawn — and that label was read from the margin, never inferred
    from the block's position or from the verdict.
+4b. "mark" is "victor", "defeated" or null, and says what that block's own label
+    means. A block whose label reads "Sieger" is marked "victor", not "Sieger".
 5. No row was emitted for the empty space at the bottom of a block, and no block was
    padded out or trimmed to match another block's size.
 6. Every name was read from the panel's name column, never from the lobby's

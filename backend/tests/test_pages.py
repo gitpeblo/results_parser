@@ -122,3 +122,39 @@ def test_the_record_is_shown_without_a_click_and_the_score_behind_one():
     assert 'id="inspect" disabled>Score<' in page
     # The screenshot is beside the record, so the modal no longer carries one.
     assert "modal-image" not in page
+
+
+# ── The twin reads English whatever the panel's language ──────────────────────
+
+TWIN_JS = (STATIC_DIR / "twin.js").read_text()
+
+# Every field a panel row can carry a value under, and the English word the twin puts
+# at the head of its column. A field with no word here would fall back to the panel's
+# own — German on a German screenshot — which is the thing this is here to prevent.
+TRANSLATED_FIELDS = (
+    "player", "men_deployed", "men_lost", "men_remaining",
+    "enemies_killed", "prisoners", "skill_rating", "rating_change", "achievements",
+)
+
+
+@pytest.mark.parametrize("field", TRANSLATED_FIELDS)
+def test_every_column_a_panel_can_show_has_an_english_heading(field):
+    labels = TWIN_JS[TWIN_JS.index("const FIELD_LABELS"):TWIN_JS.index("};", TWIN_JS.index("const FIELD_LABELS"))]
+    assert f"{field}:" in labels
+
+
+@pytest.mark.parametrize("role", ["own", "allied", "enemy"])
+def test_every_role_rome_can_name_has_an_english_heading(role):
+    headings = TWIN_JS[TWIN_JS.index("const ROLE_HEADINGS"):TWIN_JS.index("};", TWIN_JS.index("const ROLE_HEADINGS"))]
+    assert f"{role}:" in headings
+
+
+def test_the_panels_own_wording_is_kept_rather_than_discarded():
+    """English replaces the panel's word on screen; it must not lose it."""
+    assert "keepOriginal" in TWIN_JS
+    assert "On the panel:" in TWIN_JS
+
+
+def test_a_field_the_twin_has_no_word_for_keeps_the_panels_own():
+    """The fallback is what stops an unlisted column rendering as a blank heading."""
+    assert "english || own" in TWIN_JS
